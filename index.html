@@ -540,7 +540,24 @@ function speak(t,rate){
 /* ---------- IA (quando disponível) ---------- */
 let ai=null, aiImages=false, aiOff=false;
 (async()=>{try{if(window.claude&&claude.use){ai=await claude.use('sample');if(ai&&ai.limits){try{aiImages=!!(await ai.limits()).images}catch(e){}}}}catch(e){ai=null}})();
-const aiReady=()=>!!ai&&!aiOff;
+const WORKER='https://confere-ai.thifanyuliana010.workers.dev';
+let aiResolved=false;setTimeout(()=>{aiResolved=true},1500);
+const useWorker=()=>!ai&&!!WORKER&&location.protocol==='https:';
+const aiReady=()=>(!!ai&&!aiOff)||useWorker();
+const aiCanImages=()=>ai&&!aiOff?aiImages:useWorker();
+function blobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
+async function askAI(prompt,opts={}){
+  if(ai&&!aiOff)return ai(prompt,opts);
+  const images=opts.images?await Promise.all(opts.images.map(async b=>({media_type:b.type||'image/jpeg',data:await blobB64(b)}))):[];
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),45000);
+  try{
+    const r=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,images}),signal:ctl.signal});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||typeof j.text!=='string')throw {code:r.status===429?'rate_limited':'worker_error',message:j.error||('HTTP '+r.status)};
+    if(opts.onText)opts.onText({text:j.text});
+    return {text:j.text};
+  }finally{clearTimeout(tm)}
+}
 function aiFail(e){if(e&&(e.code==='not_granted'||e.code==='capability_disabled'||e.code==='capability_removed'))aiOff=true}
 function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('sem json');return JSON.parse(t.slice(a,b+1))}
 const GUIA=`Você é a ${'{M}'}, a coruja do Confere AI, um assistente para pessoas com 60 anos ou mais no Brasil. Fale em português do Brasil.
@@ -575,10 +592,10 @@ function startLoading(t,s){$('#loadTitle').textContent=t;$('#loadSub').textConte
 function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b||file),'image/jpeg',0.85)};img.onerror=()=>res(file);img.src=URL.createObjectURL(file)})}
 async function readDoc(){
   startLoading('Estou lendo com calma…','Isso leva alguns segundos.');
-  if(st.files.length&&!st.doc&&aiReady()&&aiImages){
+  if(st.files.length&&!st.doc&&aiReady()&&aiCanImages()){
     try{
       const imgs=await Promise.all(st.files.slice(0,6).map(shrink));
-      const r=await ai(`${guia()}
+      const r=await askAI(`${guia()}
 A pessoa enviou fotos de um documento (${imgs.length} página(s)). Leia e explique em linguagem simples.
 Responda SOMENTE com um JSON neste formato:
 {"titulo":"nome curto do documento","oque":"o que é, em 1 ou 2 frases","pedem":"o que estão pedindo, em 1 ou 2 frases","prazo":"se tem prazo e qual, ou 'Não encontrei prazo neste documento.'","fazer":["passo 1","passo 2","passo 3"],"justica":true ou false}
@@ -632,7 +649,7 @@ async function check(txt,forced){
   startLoading('Estou conferindo a mensagem…','Procurando sinais de golpe e de notícia falsa.');
   if(!forced&&aiReady()){
     try{
-      const r=await ai(`${guia()}
+      const r=await askAI(`${guia()}
 Analise a mensagem abaixo, recebida por uma pessoa idosa, e diga se há sinais de golpe ou de notícia falsa.
 Classifique em "status": "c" (cuidado: parece golpe ou notícia falsa), "d" (desconfie: não foi possível confirmar) ou "k" (confiável: informação oficial amplamente conhecida). Use "k" só quando tiver muita certeza e puder citar o órgão oficial; na dúvida, use "d". Você não tem acesso à internet agora: não invente checagens.
 Responda SOMENTE com JSON: {"status":"c|d|k","motivos":["frase curta","frase curta"],"fazer":"o que a pessoa deve fazer, em 1 ou 2 frases","fonte":"de onde vem a avaliação, de forma honesta"}
@@ -707,7 +724,7 @@ async function owlAI(rate){
   st.busy=true;const t=typing();let live=null;
   const transcript=c.msgs.slice(-24).map(m=>(m.who==='u'?'Pessoa: ':'Coruja: ')+m.text).join('\n');
   try{
-    const r=await ai(`${guia()}
+    const r=await askAI(`${guia()}
 Conversa até agora:
 ${transcript}
 
