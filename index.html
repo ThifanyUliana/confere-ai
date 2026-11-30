@@ -567,7 +567,7 @@ async function askAI(prompt,opts={}){
   finally{clearTimeout(tm)}
 }
 const aiErr=e=>e&&e.message?String(e.message).slice(0,140):'erro desconhecido';
-let aiErrShown=false;function aiWarn(e){if(!aiErrShown){aiErrShown=true;toast('A coruja com IA não respondeu ('+aiErr(e)+'). Usando respostas de exemplo.')}}
+let aiErrShown=false,lastAiErr='';function aiWarn(e){lastAiErr=aiErr(e);if(!aiErrShown){aiErrShown=true;toast('A coruja com IA não respondeu ('+aiErr(e)+'). Usando respostas de exemplo.')}}
 function aiFail(e){if(e&&(e.code==='not_granted'||e.code==='capability_disabled'||e.code==='capability_removed'))aiOff=true}
 function parseJSON(t){const m=t.lastIndexOf('{"veredito"');if(m>=0)t=t.slice(m);const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('sem json');return JSON.parse(t.slice(a,b+1))}
 const GUIA=`Você é a ${'{M}'}, a coruja do Confere AI, um assistente para pessoas com 60 anos ou mais no Brasil. Fale em português do Brasil.
@@ -691,7 +691,7 @@ Texto:
     }
     const why=analyze(txt);
     if(why.length)showVerdict('c',txt,why,RES.c.do,[],'É fake: essa mensagem tem sinais de golpe.',true);
-    else showVerdict('d',txt,RES.d.why,RES.d.do,[],'',false);
+    else showVerdict('d',txt,lastAiErr?[...RES.d.why,'Detalhe técnico: '+lastAiErr]:RES.d.why,RES.d.do,[],'',false);
   },1500);
 }
 
