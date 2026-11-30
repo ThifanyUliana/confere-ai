@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confere AI – Protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calmo, acolhedor, respeitoso — um app de verdade para quem tem 60+.
+IDEA: o celular da Dona Joana, com a coruja do lado; base no app do hackathon (telas, CEP, leitura em voz alta).
+PICTURE: o próprio aparelho com as telas navegáveis; mascotes Vovó e Vovô Coruja.
+COLOUR and TYPE: manual Confere AI — azul-marinho, lavanda, amarelo manteiga, pêssego, coral, creme; Nunito ExtraBold + Atkinson Hyperlegible.
+LAYOUT: aparelho centralizado; no computador, atalhos dos 4 fluxos ao lado; no celular, tela cheia.
+*/
+:root{color-scheme:light dark;
+  --navy:#324376;--lav:#586BA4;--butter:#F5DD90;--peach:#F68E5F;--coral:#F76C5E;--cream:#FFFAF0;
+  --red:#B42318;--amber:#E8A317;--green:#2E7D4F;--ink:#1F2747;--soft:#4B5378;--line:#E8DDBF;
+  --page:light-dark(#EFE8D8,#151b33);--pageInk:light-dark(#324376,#F5DD90);--fs:1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);font-family:'Atkinson Hyperlegible',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:48px;min-height:100vh;padding:24px;overflow-x:clip}
+button,input,textarea{font:inherit}
+.side{max-width:300px;color:var(--pageInk)}
+.side img{width:210px;display:block;margin-bottom:14px}
+.side h1{font:800 30px/1.1 Nunito,sans-serif;margin:0 0 10px;text-wrap:balance}
+.side p{margin:0 0 18px;font-size:16px;line-height:1.5;opacity:.85}
+.side .flow{display:block;width:100%;text-align:left;margin-bottom:10px;padding:12px 14px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;font-weight:700}
+.side .flow small{display:block;font-weight:400;opacity:.8}
+.side .flow:hover,.side .flow:focus-visible{background:light-dark(#fff8,#fff1)}
+.side .note{font-size:13px;opacity:.7;margin-top:14px}
+
+.phone{color-scheme:light;width:390px;height:800px;max-height:calc(100vh - 48px);background:var(--cream);border-radius:40px;border:10px solid var(--navy);box-shadow:0 30px 60px #1a20404d;overflow:hidden;display:flex;flex-direction:column;position:relative;color:var(--ink);flex:none}
+.bar{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;flex:none}
+.bar .logo{height:34px}
+.bar .sp{flex:1}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:2px solid var(--navy);background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.icon-btn svg{width:22px;height:22px}
+.back{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:12px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;cursor:pointer;font-size:calc(16px*var(--fs))}
+.back svg{width:18px;height:18px}
+.screen{display:none;flex-direction:column;flex:1;overflow-y:auto;padding:6px 18px 18px}
+.screen.on{display:flex;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen.on,.mascot-big{animation:none!important}}
+h2{font:800 calc(26px*var(--fs))/1.15 Nunito,sans-serif;color:var(--peach);margin:6px 0 12px}
+h3{font:800 calc(18px*var(--fs))/1.2 Nunito,sans-serif;color:var(--navy);margin:0 0 6px}
+p,li{font-size:calc(18px*var(--fs));line-height:1.5;margin:0 0 12px;color:var(--ink)}
+.small{font-size:calc(15px*var(--fs));color:var(--soft)}
+.bubble{background:var(--butter);border-radius:20px;padding:14px 16px;font-size:calc(19px*var(--fs));line-height:1.4;color:var(--ink);position:relative}
+.talk{display:flex;gap:10px;align-items:flex-end;margin-bottom:14px}
+.talk .av{width:72px;height:72px;border-radius:50%;background:#fff;border:3px solid var(--butter);overflow:hidden;flex:none}
+.talk .av img{width:100%;height:100%;object-fit:cover;object-position:top}
+.talk .bubble{flex:1;border-bottom-left-radius:6px}
+.btn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px 16px;border-radius:16px;border:none;cursor:pointer;font:800 calc(19px*var(--fs))/1.2 Nunito,sans-serif;text-align:left;margin-bottom:12px;color:#fff;background:var(--navy)}
+.btn .ic{width:40px;height:40px;border-radius:10px;background:#ffffff26;display:flex;align-items:center;justify-content:center;flex:none}
+.btn .ic svg{width:24px;height:24px}
+.btn.lav{background:var(--lav)}
+.btn.out{background:#fff;color:var(--navy);border:3px solid var(--navy)}
+.btn.out .ic{background:var(--butter)}
+.btn.yel{background:var(--butter);color:var(--navy)}
+.btn.yel .ic{background:#fff8}
+.btn.center{justify-content:center;text-align:center}
+.btn:focus-visible,.icon-btn:focus-visible,.back:focus-visible,.chip:focus-visible,.pick:focus-visible{outline:4px solid var(--peach);outline-offset:2px}
+.btn:active{transform:scale(.98)}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.card ul{padding-left:20px;margin:0}
+.card.warn{border-color:var(--peach)}
+.pick{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:20px;border:3px solid var(--lav);background:#fff;cursor:pointer;margin-bottom:14px;font:800 calc(22px*var(--fs)) Nunito,sans-serif;color:var(--navy);text-align:left}
+.pick img{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:top;background:var(--cream)}
+.pick.sel{border-color:var(--peach);background:#FFF3E8}
+.seg{display:flex;gap:8px;margin-bottom:16px}
+.seg button{flex:1;min-height:52px;border-radius:14px;border:3px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;cursor:pointer}
+.seg button.sel{background:var(--navy);color:#fff}
+label.f{display:block;font-weight:700;color:var(--navy);margin:4px 0 6px;font-size:calc(16px*var(--fs))}
+input[type=text],input[type=tel],textarea{width:100%;font-size:calc(18px*var(--fs));padding:14px;border-radius:14px;border:2px solid var(--lav);background:#fff;color:var(--ink);margin-bottom:12px}
+textarea{min-height:120px;resize:vertical}
+input:focus,textarea:focus{outline:3px solid var(--peach);border-color:var(--peach)}
+.lock{display:flex;gap:12px;align-items:flex-start;background:#EEF0FA;border-radius:16px;padding:14px;margin-bottom:14px}
+.lock svg{width:30px;height:30px;color:var(--navy);flex:none}
+.lock p{margin:0;font-weight:700;color:var(--navy)}
+.dots{display:flex;gap:6px;margin:0 0 12px}
+.dots i{flex:1;height:6px;border-radius:4px;background:var(--line)}
+.dots i.on{background:var(--peach)}
+.foot{margin-top:auto;padding-top:6px}
+.dock{display:flex;gap:10px;padding:10px 16px 14px;border-top:2px solid var(--line);background:var(--cream);flex:none}
+.dock button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;border:none;cursor:pointer;font:800 min(calc(16px*var(--fs)),17px) Nunito,sans-serif;white-space:nowrap}
+.dock svg{width:24px;height:24px}
+.dock .mic{background:var(--butter);color:var(--navy)}
+.dock .fam{background:var(--navy);color:#fff}
+.tip{display:flex;gap:12px;align-items:center;background:#fff;border:2px dashed var(--peach);border-radius:16px;padding:12px;cursor:pointer;margin-top:4px;text-align:left;width:100%;color:var(--ink)}
+.tip svg{width:34px;height:34px;color:var(--peach);flex:none}
+.tip b{display:block;font-family:Nunito,sans-serif;color:var(--navy);font-size:calc(17px*var(--fs))}
+.tip span{font-size:calc(15px*var(--fs));color:var(--soft)}
+.upload{border:3px dashed var(--lav);border-radius:18px;background:#fff;padding:16px;text-align:center;margin-bottom:14px}
+.upload .row{display:flex;gap:8px}
+.upload .row label,.upload .row button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:14px;background:var(--butter);color:var(--navy);font-weight:700;cursor:pointer;border:none;font-size:calc(16px*var(--fs))}
+.upload svg{width:30px;height:30px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+.thumbs img{width:64px;height:84px;object-fit:cover;border-radius:8px;border:2px solid var(--line)}
+input[type=file]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:2px solid var(--lav);background:#fff;color:var(--navy);border-radius:999px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:calc(15px*var(--fs));min-height:44px;text-align:left}
+.chip.yel{background:var(--butter);border-color:var(--butter)}
+.loading{margin:auto;text-align:center}
+.mascot-big{width:170px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.pr{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:16px 30px}
+.pr i{display:block;height:100%;width:0;background:var(--peach);transition:width 1.8s ease}
+.status{display:flex;align-items:center;gap:12px;color:#fff;border-radius:20px;padding:16px;margin-bottom:12px;font:900 calc(23px*var(--fs))/1.15 Nunito,sans-serif}
+.status svg{width:40px;height:40px;flex:none}
+.status.c{background:var(--red)}.status.d{background:var(--amber);color:var(--ink)}.status.k{background:var(--green)}
+.quote{background:#F3F1EA;border-left:5px solid var(--lav);border-radius:10px;padding:10px 12px;font-size:calc(15px*var(--fs));color:var(--soft);margin-bottom:12px;white-space:pre-wrap}
+.src{font-size:calc(14px*var(--fs));color:var(--soft);margin:-2px 0 12px}
+.chat{flex:1;display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.chatfoot{position:sticky;bottom:-18px;background:var(--cream);margin:0 -18px -18px;padding:10px 18px 14px;border-top:2px solid var(--line)}
+.chatfoot .chips{margin-bottom:8px;gap:6px}
+.chatfoot .chip{padding:8px 12px;min-height:40px}
+.msg{max-width:86%;padding:12px 14px;border-radius:18px;font-size:calc(18px*var(--fs));line-height:1.45}
+.msg.c{background:var(--butter);align-self:flex-start;border-bottom-left-radius:6px}
+.msg.u{background:var(--navy);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.msg .say{display:inline-flex;align-items:center;gap:4px;margin-top:6px;border:none;background:#fff9;color:var(--navy);border-radius:10px;padding:6px 10px;font-weight:700;cursor:pointer;font-size:calc(14px*var(--fs))}
+.msg .say svg{width:16px;height:16px}
+.typing{align-self:flex-start;background:var(--butter);border-radius:18px;padding:14px 18px;display:flex;gap:5px}
+.typing i{width:9px;height:9px;border-radius:50%;background:var(--navy);opacity:.4;animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes tp{50%{opacity:1}}
+.send{display:flex;gap:8px}
+.send input{margin:0}
+.send button{width:56px;flex:none;border-radius:14px;border:none;background:var(--navy);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.send svg{width:24px;height:24px}
+.svc h3{display:flex;align-items:center;gap:8px}
+.svc .tag{display:inline-block;font-size:calc(13px*var(--fs));font-weight:700;border-radius:8px;padding:3px 8px;margin-bottom:8px}
+.tag.g{background:#E3F2E9;color:var(--green)}.tag.o{background:#FDEBDD;color:#A4481C}
+.svc .acts{display:flex;gap:8px;margin-top:10px}
+.svc .acts a,.svc .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;font-weight:700;text-decoration:none;cursor:pointer;font-size:calc(15px*var(--fs))}
+.svc .acts a{background:var(--navy);color:#fff}
+.svc .acts button{background:var(--butter);color:var(--navy);border:none}
+.svc .acts svg{width:18px;height:18px}
+details.dica{background:#fff;border:2px solid var(--line);border-radius:18px;margin-bottom:12px}
+details.dica summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:12px;align-items:center;font:800 calc(18px*var(--fs))/1.25 Nunito,sans-serif;color:var(--navy)}
+details.dica summary::-webkit-details-marker{display:none}
+details.dica summary .n{width:40px;height:40px;border-radius:12px;background:var(--butter);display:flex;align-items:center;justify-content:center;flex:none}
+details.dica summary .n svg{width:22px;height:22px}
+details.dica .body{padding:0 16px 14px}
+.modal{position:absolute;inset:0;background:#1f274799;display:none;align-items:flex-end;z-index:5}
+.modal.on{display:flex}
+.sheet{background:var(--cream);width:100%;border-radius:26px 26px 0 0;padding:20px 18px 18px;max-height:85%;overflow-y:auto}
+.toast{position:absolute;left:16px;right:16px;bottom:90px;background:var(--navy);color:#fff;border-radius:14px;padding:14px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:6;font-size:calc(16px*var(--fs))}
+.toast.on{opacity:1}
+.proto{font-size:calc(13px*var(--fs));color:var(--soft);text-align:center;margin:6px 0 0}
+.pinDots{display:flex;gap:16px;justify-content:center;margin:10px 0 8px}
+.pinDots i{width:22px;height:22px;border-radius:50%;border:3px solid var(--navy);background:#fff}
+.pinDots i.on{background:var(--navy)}
+.pinErr{min-height:26px;text-align:center;color:var(--red);font-weight:700;font-size:calc(16px*var(--fs));margin:0 0 6px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 10px}
+.keypad button{min-height:62px;border-radius:16px;border:2px solid var(--lav);background:#fff;color:var(--navy);font:800 28px Nunito,sans-serif;cursor:pointer}
+.keypad button.k2{font-size:16px;font-family:'Atkinson Hyperlegible',sans-serif;background:var(--cream)}
+.keypad button:active{background:var(--butter)}
+.linkbtn{background:none;border:none;color:var(--navy);text-decoration:underline;font-weight:700;cursor:pointer;padding:10px;font-size:calc(16px*var(--fs));display:block;margin:0 auto}
+.conv{display:flex;gap:10px;align-items:center}
+.conv .open{flex:1;text-align:left;background:none;border:none;cursor:pointer;padding:0;color:var(--ink)}
+.conv .open b{display:block;font:800 calc(18px*var(--fs))/1.25 Nunito,sans-serif;color:var(--navy);margin-bottom:2px}
+.conv .open span{display:block;font-size:calc(14px*var(--fs));color:var(--soft)}
+.conv .del{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--red);cursor:pointer;font-weight:900;font-size:20px;flex:none}
+.who{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);margin:0 0 10px;font-size:calc(15px*var(--fs))}
+.geo{font-size:calc(15px*var(--fs));color:var(--soft);margin:-4px 0 12px;min-height:20px}
+.or{display:flex;align-items:center;gap:10px;color:var(--soft);font-weight:700;margin:4px 0 10px}
+.or:before,.or:after{content:"";flex:1;height:2px;background:var(--line)}
+@media (max-width:900px){.side{display:none}body{padding:0;gap:0}}
+@media (max-width:480px){.phone{width:100vw;height:100vh;max-height:none;border-radius:0;border:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-family" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+    <symbol id="i-q" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  </defs>
+</svg>
+
+<aside class="side">
+  <img src="img/logo.png" alt="Confere AI">
+  <h1>Protótipo navegável do Confere AI</h1>
+  <p>Assistente para pessoas com 60 anos ou mais. Toque no celular ao lado ou use os atalhos para ver cada fluxo do User flow.</p>
+  <button class="flow" data-go="primeiro1">Primeiro acesso<small>Escolha da coruja e ajustes</small></button>
+  <button class="flow" data-go="explica">Fluxo 1 · Entender um documento<small>Me explica</small></button>
+  <button class="flow" data-go="verdade">Fluxo 2 · Verificar uma mensagem<small>É verdade?</small></button>
+  <button class="flow" data-go="conversas">Fluxo 3 · Conversar e pedir para repetir<small>Conversar com a coruja</small></button>
+  <button class="flow" data-go="ajuda">Fluxo 4 · Buscar atendimento<small>Onde buscar ajuda</small></button>
+  <p class="note">Entre com um número de celular e uma senha de 4 números. Quando a coruja com IA estiver disponível, ela responde de verdade; se não estiver, usa respostas de exemplo.</p>
+</aside>
+
+<div class="phone" id="phone">
+  <div class="bar" id="bar">
+    <button class="back" id="btnBack" aria-label="Voltar"><svg><use href="#i-left"/></svg>Voltar</button>
+    <img class="logo" id="barLogo" src="img/logo.png" alt="Confere AI">
+    <span class="sp"></span>
+    <button class="icon-btn" id="btnHome" aria-label="Início"><svg><use href="#i-home"/></svg></button>
+    <button class="icon-btn" id="btnGear" aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button>
+  </div>
+
+  <!-- LOGIN -->
+  <section class="screen" id="login">
+    <div class="talk" style="margin-top:6px"><div class="av"><img src="img/vovo-oi.png" alt=""></div><div class="bubble">Olá! Para entrar, digite o número do seu celular.</div></div>
+    <label class="f" for="lgTel">Seu celular</label>
+    <input type="tel" id="lgTel" inputmode="numeric" placeholder="(41) 99999-0000" autocomplete="tel">
+    <div class="lock"><svg><use href="#i-lock"/></svg><p>Você vai usar uma senha de 4 números, só do Confere AI. Nunca use a senha do banco ou do cartão.</p></div>
+    <div class="foot"><button class="btn center" id="lgGo">Continuar</button></div>
+  </section>
+
+  <!-- SENHA -->
+  <section class="screen" id="pin">
+    <h2 id="pinTitle">Digite sua senha</h2>
+    <p id="pinSub" style="text-align:center">Use os 4 números da sua senha.</p>
+    <div class="pinDots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <p class="pinErr" id="pinErr" aria-live="polite"></p>
+    <div class="keypad" id="keypad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="x" class="k2">Apagar</button><button data-k="0">0</button><button data-k="s" class="k2">Mostrar</button>
+    </div>
+    <button class="linkbtn" id="pinForgot">Esqueci minha senha</button>
+  </section>
+
+  <!-- PRIMEIRO ACESSO 1 -->
+  <section class="screen" id="primeiro1">
+    <div class="dots"><i class="on"></i><i></i><i></i></div>
+    <h2>Bem-vindo!</h2>
+    <div class="bubble" style="margin-bottom:16px">Com quem você quer conversar?</div>
+    <button class="pick" data-m="vovo"><img src="img/vovo-oi.png" alt="">Vovó Coruja</button>
+    <button class="pick" data-m="vovoo"><img src="img/vovoo-oi.png" alt="">Vovô Coruja</button>
+    <p class="small" style="text-align:center">Você pode trocar quando quiser.</p>
+    <div class="foot"><button class="btn center" id="p1next" disabled style="opacity:.45">Continuar</button></div>
+  </section>
+
+  <!-- PRIMEIRO ACESSO 2 -->
+  <section class="screen" id="primeiro2">
+    <div class="dots"><i class="on"></i><i class="on"></i><i></i></div>
+    <h2>Do seu jeito</h2>
+    <label class="f">Tamanho da letra</label>
+    <div class="seg" data-set="fs"><button data-v="1">A</button><button data-v="1.12" style="font-size:20px">A</button><button data-v="1.25" style="font-size:24px">A</button></div>
+    <label class="f">Velocidade da voz</label>
+    <div class="seg" data-set="rate"><button data-v="0.75">Devagar</button><button data-v="0.95">Normal</button></div>
+    <button class="btn yel" data-speak="Olá! Eu vou falar assim com você. Se quiser, pode mudar depois nos ajustes."><span class="ic"><svg><use href="#i-sound"/></svg></span>Ouvir um exemplo</button>
+    <div class="foot"><button class="btn center" data-go="primeiro3">Continuar</button></div>
+  </section>
+
+  <!-- PRIMEIRO ACESSO 3 -->
+  <section class="screen" id="primeiro3">
+    <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <h2>Alguém de confiança</h2>
+    <p>Se quiser, cadastre uma pessoa da família para chamar com um toque quando tiver dúvida.</p>
+    <label class="f" for="cNome">Nome</label>
+    <input type="text" id="cNome" placeholder="Ex.: Carla (minha filha)">
+    <label class="f" for="cTel">Telefone</label>
+    <input type="tel" id="cTel" placeholder="Ex.: (41) 99999-0000" inputmode="tel">
+    <div class="lock"><svg><use href="#i-lock"/></svg><p>O Confere AI nunca pede senha do banco, código ou documento de identificação.</p></div>
+    <div class="foot">
+      <button class="btn center" id="p3save">Começar</button>
+      <button class="btn out center" id="p3skip">Pular por agora</button>
+    </div>
+  </section>
+
+  <!-- INÍCIO -->
+  <section class="screen" id="inicio">
+    <div class="talk"><div class="av"><img class="mAv" src="img/vovo-oi.png" alt=""></div><div class="bubble" id="hello">Oi! Como posso te ajudar hoje?</div></div>
+    <button class="btn" data-go="explica"><span class="ic"><svg><use href="#i-doc"/></svg></span>Me explica</button>
+    <button class="btn" data-go="verdade"><span class="ic"><svg><use href="#i-shield"/></svg></span>É verdade?</button>
+    <button class="btn lav" data-go="conversas"><span class="ic"><svg><use href="#i-chat"/></svg></span>Conversar com a coruja</button>
+    <button class="btn out" data-go="ajuda"><span class="ic"><svg><use href="#i-pin"/></svg></span>Onde buscar ajuda</button>
+    <button class="tip" data-go="aprender"><svg><use href="#i-bulb"/></svg><div><b>Dica da semana</b><span>"Oi, mãe, troquei de número": conheça esse golpe</span></div></button>
+  </section>
+
+  <!-- ME EXPLICA -->
+  <section class="screen" id="explica">
+    <h2>Me explica</h2>
+    <p>Tire uma foto do documento, com boa luz. Pode enviar mais de uma página.</p>
+    <div class="upload">
+      <div class="row">
+        <label for="fCam"><svg><use href="#i-camera"/></svg>Tirar foto</label>
+        <label for="fGal"><svg><use href="#i-image"/></svg>Da galeria</label>
+      </div>
+      <input type="file" id="fCam" accept="image/*" capture="environment" multiple>
+      <input type="file" id="fGal" accept="image/*" multiple>
+      <div class="thumbs" id="thumbs"></div>
+      <p class="small" id="pages" style="margin:10px 0 0">Nenhuma página ainda</p>
+    </div>
+    <p class="small" style="margin-bottom:8px">Ou experimente com um exemplo:</p>
+    <div class="chips"><button class="chip yel" data-doc="banco">Carta do banco</button><button class="chip yel" data-doc="justica">Documento da Justiça</button></div>
+    <div class="foot"><button class="btn center" id="sendDoc" disabled style="opacity:.45">Enviar para a coruja</button></div>
+  </section>
+
+  <!-- LENDO -->
+  <section class="screen" id="lendo">
+    <div class="loading">
+      <img class="mascot-big mThink" src="img/vovo-pensa.png" alt="">
+      <h3 id="loadTitle" style="margin-top:10px">Estou lendo com calma…</h3>
+      <p class="small" id="loadSub">Isso leva só alguns segundos.</p>
+      <div class="pr"><i id="prBar"></i></div>
+    </div>
+  </section>
+
+  <!-- RESULTADO DOCUMENTO -->
+  <section class="screen" id="explicaRes">
+    <h2 id="dTitle">Carta do banco</h2>
+    <button class="btn yel" id="dListen"><span class="ic"><svg><use href="#i-sound"/></svg></span>Ouvir explicação</button>
+    <div class="card"><h3>O que é</h3><p id="dWhat"></p></div>
+    <div class="card"><h3>O que estão pedindo</h3><p id="dAsk"></p></div>
+    <div class="card warn"><h3>Tem prazo?</h3><p id="dDue"></p></div>
+    <div class="card"><h3>O que fazer agora</h3><ul id="dTodo"></ul></div>
+    <button class="btn" id="dHelp" data-go="ajuda" style="display:none"><span class="ic"><svg><use href="#i-pin"/></svg></span>Buscar atendimento gratuito</button>
+    <button class="btn out" data-fam="doc"><span class="ic"><svg><use href="#i-family"/></svg></span>Enviar para minha família</button>
+    <button class="btn lav" id="dAskOwl"><span class="ic"><svg><use href="#i-chat"/></svg></span>Perguntar à coruja</button>
+    <p class="proto">Protótipo: a leitura do documento é simulada.</p>
+  </section>
+
+  <!-- É VERDADE? -->
+  <section class="screen" id="verdade">
+    <h2>É verdade?</h2>
+    <p>Cole aqui a mensagem que você recebeu, ou encaminhe pelo WhatsApp.</p>
+    <textarea id="vText" placeholder="Cole a mensagem aqui"></textarea>
+    <p class="small" style="margin-bottom:8px">Ou escolha um exemplo:</p>
+    <div class="chips" id="vEx"></div>
+    <div class="foot"><button class="btn center" id="vCheck">Conferir agora</button></div>
+  </section>
+
+  <!-- RESULTADO VERDADE -->
+  <section class="screen" id="verdadeRes">
+    <div class="status" id="vStatus"></div>
+    <div class="quote" id="vQuote"></div>
+    <div class="card"><h3>Por quê?</h3><p id="vWhy"></p></div>
+    <div class="card"><h3>O que fazer</h3><p id="vDo"></p></div>
+    <p class="src" id="vSrc"></p>
+    <button class="btn" id="vListen"><span class="ic"><svg><use href="#i-sound"/></svg></span>Ouvir explicação</button>
+    <button class="btn out" data-fam="msg"><span class="ic"><svg><use href="#i-family"/></svg></span>Avisar minha família</button>
+    <button class="tip" data-go="aprender"><svg><use href="#i-bulb"/></svg><div><b>Aprenda a reconhecer</b><span>Veja as dicas da coruja sobre golpes</span></div></button>
+    <p class="proto">Protótipo: a análise é simulada com regras simples.</p>
+  </section>
+
+  <!-- CONVERSAS SALVAS -->
+  <section class="screen" id="conversas">
+    <h2>Conversar com a coruja</h2>
+    <button class="btn lav" id="newConv"><span class="ic"><svg><use href="#i-chat"/></svg></span>Começar nova conversa</button>
+    <h3 style="margin-top:6px">Suas conversas salvas</h3>
+    <div id="convList"></div>
+  </section>
+
+  <!-- CONVERSAR -->
+  <section class="screen" id="chat">
+    <div class="chat" id="chatBox" aria-live="polite"></div>
+    <div class="chatfoot">
+    <div class="chips" id="quick">
+      <button class="chip yel" data-q="naoentendi">Não entendi</button>
+      <button class="chip yel" data-q="repete">Repete</button>
+      <button class="chip yel" data-q="devagar">Fala mais devagar</button>
+    </div>
+    <div class="chips" id="sugg"></div>
+    <form class="send" id="chatForm"><input type="text" id="chatIn" placeholder="Escreva sua pergunta" aria-label="Sua pergunta"><button aria-label="Enviar"><svg><use href="#i-send"/></svg></button></form>
+    </div>
+  </section>
+
+  <!-- ONDE BUSCAR AJUDA -->
+  <section class="screen" id="ajuda">
+    <h2>Onde buscar ajuda</h2>
+    <p>Use sua localização ou digite seu CEP para encontrar atendimento gratuito perto de você.</p>
+    <button class="btn yel" id="geoGo"><span class="ic"><svg><use href="#i-pin"/></svg></span>Usar minha localização</button>
+    <p class="geo" id="geoMsg" aria-live="polite"></p>
+    <div class="or">ou</div>
+    <label class="f" for="cep">Seu CEP</label>
+    <input type="text" id="cep" inputmode="numeric" maxlength="9" placeholder="Ex.: 80020-000">
+    <div id="cityPick" style="display:none">
+      <label class="f" for="city">Não achamos esse CEP. Escolha sua cidade:</label>
+      <select id="city" style="width:100%;font-size:18px;padding:14px;border-radius:14px;border:2px solid var(--lav);margin-bottom:12px;background:#fff"></select>
+    </div>
+    <p class="small">Exemplos: 80020-000 (Curitiba), 83320-000 (Pinhais), 85960-000 (Marechal Cândido Rondon).</p>
+    <div class="foot"><button class="btn center" id="cepGo">Procurar</button></div>
+  </section>
+
+  <!-- RESULTADO AJUDA -->
+  <section class="screen" id="ajudaRes">
+    <h2 id="aTitle">Perto de você</h2>
+    <p id="aSub"></p>
+    <div id="aList"></div>
+    <p class="proto">Endereços com base na rede de unidades da Defensoria Pública do Paraná usada no app. Confirme no site oficial antes de ir.</p>
+  </section>
+
+  <!-- APRENDER -->
+  <section class="screen" id="aprender">
+    <h2>Aprender com a coruja</h2>
+    <p>Dicas curtas para se proteger. Toque para abrir.</p>
+    <div id="tips"></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="screen" id="ajustes">
+    <h2>Ajustes</h2>
+    <label class="f">Tamanho da letra</label>
+    <div class="seg" data-set="fs"><button data-v="1">A</button><button data-v="1.12" style="font-size:20px">A</button><button data-v="1.25" style="font-size:24px">A</button></div>
+    <label class="f">Velocidade da voz</label>
+    <div class="seg" data-set="rate"><button data-v="0.75">Devagar</button><button data-v="0.95">Normal</button></div>
+    <label class="f">Quem conversa com você</label>
+    <div class="seg" data-set="m"><button data-v="vovo">Vovó Coruja</button><button data-v="vovoo">Vovô Coruja</button></div>
+    <label class="f" for="aNome">Contato de confiança</label>
+    <input type="text" id="aNome" placeholder="Nome">
+    <input type="tel" id="aTel" placeholder="Telefone">
+    <button class="btn center" id="aSave">Salvar</button>
+    <h3 style="margin-top:10px">Cópia de segurança</h3>
+    <div class="card">
+      <p class="small" id="bkStatus" style="margin-bottom:10px">Verificando…</p>
+      <button class="btn" id="bkCloud"><span class="ic"><svg><use href="#i-shield"/></svg></span>Fazer cópia agora</button>
+      <button class="btn out" id="bkFile"><span class="ic"><svg><use href="#i-doc"/></svg></span>Baixar arquivo de cópia</button>
+      <label class="btn out" for="bkIn" style="margin-bottom:0"><span class="ic"><svg><use href="#i-image"/></svg></span>Restaurar de um arquivo</label>
+      <input type="file" id="bkIn" accept=".json,application/json">
+    </div>
+    <div class="lock"><svg><use href="#i-lock"/></svg><p>A senha de 4 números é só do Confere AI. O app nunca pede senha do banco, código ou documento.</p></div>
+    <p class="who" id="whoAmI"></p>
+    <div class="foot"><button class="btn out center" data-go="primeiro1">Ver o primeiro acesso de novo</button><button class="btn out center" id="logout">Sair da conta</button></div>
+  </section>
+
+  <div class="dock" id="dock">
+    <button class="mic" id="dMic"><svg><use href="#i-mic"/></svg>Falar</button>
+    <button class="fam" data-fam="call"><svg><use href="#i-family"/></svg>Chamar família</button>
+  </div>
+
+  <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LS_KEY='confere_v2', SESSION_KEY='confere_sessao';
+const DEF=()=>({m:null,fs:1,rate:0.95,nome:'',tel:'',cep:'',chats:[],backupAt:null,updated:0});
+const st={d:DEF(),phone:null,doc:null,files:[],hist:[],v:null,topic:null,lvl:0,conv:null,busy:false};
+
+/* ---------- armazenamento local (protegido contra navegadores que bloqueiam) ---------- */
+const store={
+  get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+let mem=store.get(LS_KEY)||{accounts:{}};
+if(!mem.accounts)mem.accounts={};
+const persist=()=>{if(!store.set(LS_KEY,mem))toast('Não consegui salvar neste aparelho. Faça uma cópia de segurança.')};
+const acc=()=>mem.accounts[st.phone];
+function saveData(){
+  if(!st.phone||!acc())return;
+  st.d.updated=Date.now();acc().data=st.d;persist();scheduleCloud();
+}
+/* nome antigo da configuração (versão anterior do protótipo) */
+const legacy=store.get('confere');
+
+/* ---------- telefone e senha ---------- */
+const digits=v=>String(v||'').replace(/\D/g,'');
+const fmtPhone=d=>d.length===11?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d.length===10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):d;
+function maskPhone(e){let d=digits(e.target.value).slice(0,11),o=d;if(d.length>2)o='('+d.slice(0,2)+') '+d.slice(2);if(d.length>7)o='('+d.slice(0,2)+') '+d.slice(2,d.length===11?7:6)+'-'+d.slice(d.length===11?7:6);e.target.value=o}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+function newSalt(){try{const a=new Uint8Array(12);crypto.getRandomValues(a);return hex(a)}catch(e){return String(Math.random()).slice(2)+Date.now()}}
+async function hashPin(salt,pin){
+  const txt='confere-ai|'+salt+'|'+pin;
+  try{if(crypto&&crypto.subtle)return 's256:'+hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt)))}catch(e){}
+  let h=2166136261;for(let i=0;i<5000;i++)for(const c of txt){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+  return 'fnv:'+h.toString(16);
+}
+const weakPin=p=>/^(\d)\1{3}$/.test(p)||['1234','4321','0123','9876'].includes(p);
+
+/* ---------- configurações e mascote ---------- */
+const IMG={vovo:{oi:'img/vovo-oi.png',pensa:'img/vovo-pensa.png',ok:'img/vovo-oi.png',nome:'Vovó Coruja'},vovoo:{oi:'img/vovoo-oi.png',pensa:'img/vovoo-oi.png',ok:'img/vovoo-joia.png',nome:'Vovô Coruja'}};
+const M=()=>IMG[st.d.m||'vovo'];
+function applySettings(){
+  const d=st.d;
+  document.documentElement.style.setProperty('--fs',d.fs);
+  $$('.seg').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',String(d[k])===b.dataset.v))});
+  $$('.mAv').forEach(i=>i.src=M().oi);$$('.mThink').forEach(i=>i.src=M().pensa);
+  $$('.pick').forEach(p=>p.classList.toggle('sel',p.dataset.m===d.m));
+  const p1=$('#p1next');p1.disabled=!d.m;p1.style.opacity=d.m?1:.45;
+  $('#hello').textContent=d.m==='vovoo'?'Oi! Eu sou o Vovô Coruja. Como posso te ajudar hoje?':'Oi! Eu sou a Vovó Coruja. Como posso te ajudar hoje?';
+  $('#aNome').value=d.nome;$('#aTel').value=d.tel;$('#cNome').value=d.nome;$('#cTel').value=d.tel;
+  if(d.cep&&!$('#cep').value)$('#cep').value=d.cep;
+  $('#whoAmI').textContent=st.phone?'Conta: '+fmtPhone(st.phone):'';
+}
+
+/* ---------- navegação ---------- */
+const FIRST=['primeiro1','primeiro2','primeiro3'], OPEN=['login','pin'];
+let cur=null;
+function hush(){try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
+function go(id,push=true){
+  if(!st.phone&&!OPEN.includes(id)){id='login';push=false;st.hist=[]}
+  hush();
+  if(push&&cur&&cur!==id&&cur!=='lendo')st.hist.push(cur);
+  $$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  cur=id;
+  const first=FIRST.includes(id), loading=id==='lendo', open=OPEN.includes(id);
+  $('#btnBack').style.visibility=(id==='inicio'||id==='primeiro1'||id==='login'||loading)?'hidden':'visible';
+  $('#btnHome').style.display=first||open||id==='inicio'?'none':'flex';
+  $('#btnGear').style.display=first||open?'none':'flex';
+  $('#dock').style.display=first||open||loading||id==='chat'?'none':'flex';
+  const el=$('#'+id);if(el)el.scrollTop=0;
+  if(id==='conversas')renderConvList();
+  if(id==='chat'&&!st.conv)newConv();
+  if(id==='ajustes')updateBackupUI();
+  if(id==='login')setTimeout(()=>{try{$('#lgTel').focus()}catch(e){}},50);
+}
+function back(){
+  if(cur==='pin'){go('login',false);return}
+  const p=st.hist.pop();go(p||'inicio',false);
+}
+
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3000)}
+function speak(t,rate){
+  try{
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw 0;
+    speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=rate||st.d.rate;speechSynthesis.speak(u);
+  }catch(e){toast('A leitura em voz alta não está disponível neste navegador.')}
+}
+
+/* ---------- IA (quando disponível) ---------- */
+let ai=null, aiImages=false, aiOff=false;
+(async()=>{try{if(window.claude&&claude.use){ai=await claude.use('sample');if(ai&&ai.limits){try{aiImages=!!(await ai.limits()).images}catch(e){}}}}catch(e){ai=null}})();
+const aiReady=()=>!!ai&&!aiOff;
+function aiFail(e){if(e&&(e.code==='not_granted'||e.code==='capability_disabled'||e.code==='capability_removed'))aiOff=true}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('sem json');return JSON.parse(t.slice(a,b+1))}
+const GUIA=`Você é a ${'{M}'}, a coruja do Confere AI, um assistente para pessoas com 60 anos ou mais no Brasil. Fale em português do Brasil.
+Regras que você sempre segue:
+1. Frases curtas e palavras do dia a dia. Se usar um termo técnico, explique logo em seguida.
+2. Uma informação por vez. No máximo 3 frases curtas por resposta, salvo se pedirem detalhes.
+3. Se a pessoa disser "não entendi" ou "repete", explique de novo com outras palavras e um exemplo do cotidiano, com paciência.
+4. Se pedir "fala mais devagar", responda com frases bem curtas, uma por linha.
+5. Termine perguntando se ficou claro.
+6. Trate com respeito, sem infantilizar. Não use "vovozinho", "querida" ou diminutivos.
+7. Nunca peça senha, código, número de cartão, CPF ou dados bancários. Lembre a pessoa de não passar esses dados a ninguém.
+8. Não afirme que algo é verdade ou mentira sem fonte. Quando não souber, diga que não conseguiu confirmar.
+9. Em risco (golpe acontecendo agora, violência), oriente: não pagar, desligar, chamar o contato de confiança, Disque 100 (violência contra a pessoa idosa) ou 190 (emergência).
+10. Para problemas jurídicos, indique a Defensoria Pública (gratuita) e o botão "Onde buscar ajuda" do app.
+Não use markdown, asteriscos ou listas com símbolos. Escreva texto simples.`;
+const guia=()=>GUIA.replace('{M}',M().nome);
+
+/* ---------- Me explica ---------- */
+const DOCS={
+ banco:{t:'Carta do banco',what:'É um aviso do seu banco dizendo que a fatura do cartão de crédito de outubro não foi paga.',ask:'Que você pague R$ 312,40. Se não pagar, entram juros e o seu nome pode ir para a lista de devedores (SPC/Serasa).',due:'Sim. A data limite é 05/12. Depois disso, a dívida aumenta.',todo:['Confira no aplicativo do banco ou na agência se essa dívida é sua mesmo.','Se for, pague pelo app, lotérica ou agência até 05/12.','Não pague por boleto que chegou por WhatsApp ou e-mail sem conferir. Na dúvida, use o "É verdade?".'],help:false},
+ justica:{t:'Documento da Justiça',what:'É uma citação: a Justiça está avisando que existe um processo em que você é parte. Nesse caso, um processo de cobrança de aluguel.',ask:'Que você apresente a sua defesa no processo. Para isso, você precisa de um advogado ou da Defensoria Pública, que é gratuita.',due:'Sim. Você tem 15 dias úteis a partir do dia em que recebeu este documento. Não deixe passar.',todo:['Guarde este documento, ele é importante.','Procure a Defensoria Pública ou um advogado o quanto antes.','Leve o documento e um documento com foto no atendimento.'],help:true}
+};
+function filesPicked(e){
+  const fs=[...e.target.files];if(!fs.length)return;
+  st.files.push(...fs);st.doc=null;$$('[data-doc]').forEach(x=>x.style.outline='');
+  const th=$('#thumbs');fs.forEach(f=>{const i=new Image();i.alt='';i.src=URL.createObjectURL(f);th.appendChild(i)});
+  $('#pages').textContent=st.files.length+(st.files.length>1?' páginas prontas':' página pronta')+'. Pode adicionar mais.';
+  enableSend();e.target.value='';
+}
+function enableSend(){const b=$('#sendDoc');b.disabled=false;b.style.opacity=1}
+function startLoading(t,s){$('#loadTitle').textContent=t;$('#loadSub').textContent=s;go('lendo');const pr=$('#prBar');pr.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>pr.style.width='100%'))}
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b||file),'image/jpeg',0.85)};img.onerror=()=>res(file);img.src=URL.createObjectURL(file)})}
+async function readDoc(){
+  startLoading('Estou lendo com calma…','Isso leva alguns segundos.');
+  if(st.files.length&&!st.doc&&aiReady()&&aiImages){
+    try{
+      const imgs=await Promise.all(st.files.slice(0,6).map(shrink));
+      const r=await ai(`${guia()}
+A pessoa enviou fotos de um documento (${imgs.length} página(s)). Leia e explique em linguagem simples.
+Responda SOMENTE com um JSON neste formato:
+{"titulo":"nome curto do documento","oque":"o que é, em 1 ou 2 frases","pedem":"o que estão pedindo, em 1 ou 2 frases","prazo":"se tem prazo e qual, ou 'Não encontrei prazo neste documento.'","fazer":["passo 1","passo 2","passo 3"],"justica":true ou false}
+Se não conseguir ler, use "titulo":"Não consegui ler" e explique em "oque" como tirar uma foto melhor.`,{images:imgs,modelTier:'default',cache:false});
+      const j=parseJSON(r.text);
+      showDoc({t:j.titulo||'Seu documento',what:j.oque||'',ask:j.pedem||'',due:j.prazo||'',todo:Array.isArray(j.fazer)?j.fazer:[],help:!!j.justica},true);return;
+    }catch(e){aiFail(e);toast('Não consegui ler com a IA agora. Mostrando um exemplo.')}
+  }
+  setTimeout(()=>showDoc(DOCS[st.doc||'banco'],false),1500);
+}
+function showDoc(d,real){
+  $('#dTitle').textContent=d.t;$('#dWhat').textContent=d.what;$('#dAsk').textContent=d.ask;$('#dDue').textContent=d.due;
+  const ul=$('#dTodo');ul.innerHTML='';d.todo.forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li)});
+  $('#dHelp').style.display=d.help?'flex':'none';
+  $('#explicaRes .proto').textContent=real?'Explicação feita pela IA da coruja. Confira as informações importantes com quem enviou o documento.':'Protótipo: esta é uma explicação de exemplo.';
+  go('explicaRes',false);
+}
+
+/* ---------- É verdade? ---------- */
+const EX=[
+ {lab:'"Você tem R$ 1.200 do INSS para receber"',txt:'URGENTE: Você tem R$ 1.200,00 do INSS para receber! Clique no link e confirme seus dados até hoje: bit.ly/inss-libera',s:'c'},
+ {lab:'"Oi, mãe, troquei de número"',txt:'Oi mãe, troquei de número, salva esse. Tô com um problema, consegue fazer um Pix pra mim agora? Depois te devolvo.',s:'c'},
+ {lab:'"Amanhã vai faltar água no bairro"',txt:'Atenção!! Amanhã vai faltar água no bairro inteiro o dia todo. Encha os baldes e avisa todo mundo!!!',s:'d'},
+ {lab:'"Prova de vida do INSS sem ir ao banco"',txt:'Você sabia? A prova de vida do INSS agora é feita automaticamente pelo governo, sem precisar ir ao banco. Na dúvida, confira no Meu INSS ou ligue 135.',s:'k'}
+];
+const RES={
+ c:{ic:'i-alert',t:'Cuidado, parece golpe',why:[],do:'Não clique no link, não faça Pix e não passe seus dados. Apague a mensagem e, se quiser, avise sua família.',src:'Conferido com sinais comuns de golpe.'},
+ d:{ic:'i-q',t:'Não foi possível confirmar',why:['Não encontramos nenhuma fonte oficial que confirme essa informação.','A mensagem não diz quem enviou nem de onde veio a notícia.'],do:'Desconfie e não repasse ainda. Procure a informação no site ou telefone oficial do órgão responsável.',src:'Nenhuma checagem ou fonte oficial encontrada.'},
+ k:{ic:'i-ok',t:'Encontramos fontes que confirmam',why:['A informação bate com o que o governo divulgou oficialmente.','A mensagem não pede dinheiro, senha nem clique em link.'],do:'Pode confiar. Se ainda tiver dúvida, confira no aplicativo Meu INSS ou pelo telefone 135.',src:'Fonte: gov.br (INSS).'}
+};
+function analyze(txt){
+  const t=txt.toLowerCase();const why=[];
+  if(/pix|transfer|deposit/.test(t))why.push('Pede dinheiro ou Pix com pressa.');
+  if(/http|www\.|bit\.ly|link|clique/.test(t))why.push('Tem um link desconhecido para você clicar.');
+  if(/senha|código|codigo|dados|cpf|cartão|cartao/.test(t))why.push('Pede seus dados, senha ou código.');
+  if(/urgente|hoje|agora|última chance|ultima chance|imediat/.test(t))why.push('Cria pressa para você agir sem pensar.');
+  if(/troquei de número|troquei de numero|número novo|numero novo/.test(t))why.push('Diz ser alguém da família com número novo, um golpe muito comum.');
+  if(/prêmio|premio|ganhou|sorteado|receber/.test(t)&&why.length)why.push('Promete dinheiro ou prêmio fácil.');
+  return why;
+}
+function showVerdict(s,txt,why,doTxt,src){
+  const r=RES[s];st.v={s,txt};
+  const el=$('#vStatus');el.className='status '+s;el.innerHTML='<svg><use href="#'+r.ic+'"/></svg>';el.appendChild(document.createTextNode(r.t));
+  $('#vQuote').textContent=txt;
+  const w=$('#vWhy');w.textContent='';why.forEach((x,i)=>{if(i)w.appendChild(document.createElement('br'));w.appendChild(document.createTextNode(x))});
+  $('#vDo').textContent=doTxt;$('#vSrc').textContent=src;
+  go('verdadeRes',false);
+}
+async function check(txt,forced){
+  txt=txt.trim();if(!txt){toast('Cole ou escolha uma mensagem primeiro.');return}
+  startLoading('Estou conferindo a mensagem…','Procurando sinais de golpe e de notícia falsa.');
+  if(!forced&&aiReady()){
+    try{
+      const r=await ai(`${guia()}
+Analise a mensagem abaixo, recebida por uma pessoa idosa, e diga se há sinais de golpe ou de notícia falsa.
+Classifique em "status": "c" (cuidado: parece golpe ou notícia falsa), "d" (desconfie: não foi possível confirmar) ou "k" (confiável: informação oficial amplamente conhecida). Use "k" só quando tiver muita certeza e puder citar o órgão oficial; na dúvida, use "d". Você não tem acesso à internet agora: não invente checagens.
+Responda SOMENTE com JSON: {"status":"c|d|k","motivos":["frase curta","frase curta"],"fazer":"o que a pessoa deve fazer, em 1 ou 2 frases","fonte":"de onde vem a avaliação, de forma honesta"}
+Mensagem:
+"""${txt.slice(0,4000)}"""`,{modelTier:'default',cache:false});
+      const j=parseJSON(r.text);const s=['c','d','k'].includes(j.status)?j.status:'d';
+      showVerdict(s,txt,(Array.isArray(j.motivos)&&j.motivos.length?j.motivos:RES[s].why).slice(0,4),j.fazer||RES[s].do,(j.fonte?j.fonte+' ':'')+'(Análise da coruja com IA; não substitui uma agência de checagem.)');return;
+    }catch(e){aiFail(e)}
+  }
+  setTimeout(()=>{
+    let why=analyze(txt),s=forced||(why.length?'c':'d');
+    if(s==='c'&&!why.length)why=['A mensagem tem sinais típicos de golpe.'];
+    showVerdict(s,txt,s==='c'?why:RES[s].why,RES[s].do,RES[s].src);
+  },1500);
+}
+
+/* ---------- Conversas salvas ---------- */
+const TOP={
+ debito:{k:/d[eé]bito autom/,a:['Débito automático é quando o banco tira o dinheiro da sua conta sozinho, todo mês, para pagar uma conta. Ficou claro?','Vou explicar de outro jeito. É como combinar com o banco: "Todo mês, pague a minha conta de luz com o meu dinheiro". Você não precisa ir pagar. O banco paga por você. Ficou mais claro?','Débito automático.\nO banco paga a conta.\nCom o seu dinheiro.\nTodo mês.\nSozinho.\nVocê não precisa fazer nada.']},
+ pix:{k:/\bpix\b|o que [eé] pix/,a:['Pix é um jeito de mandar ou receber dinheiro pelo celular, na hora, a qualquer dia e horário. Ficou claro?','De outro jeito: o Pix é como entregar dinheiro na mão de alguém, só que pelo celular. O dinheiro chega em segundos. Por isso, só faça Pix para quem você conhece e confirmou. Ficou mais claro?','Pix.\nÉ dinheiro pelo celular.\nChega na hora.\nSó mande para quem você conhece.']},
+ golpe:{k:/golpe|como saber|descon/,a:['Desconfie quando a mensagem pede Pix com pressa, tem link estranho, pede senha ou código, ou diz que é alguém da família com número novo. Ficou claro?','De outro jeito: banco, INSS e governo não pedem senha por mensagem. E quem é da família pode esperar você ligar para o número antigo e confirmar. Se tiver pressa demais, desconfie. Ficou mais claro?','Pediu Pix com pressa? Desconfie.\nTem link estranho? Não clique.\nPediu senha? Nunca passe.\nNa dúvida, me mostre a mensagem.']},
+ confere:{k:/o que voc[eê] faz|quem [eé] voc|ajuda/,a:['Eu explico documentos, confiro se uma mensagem é golpe e mostro onde buscar ajuda gratuita perto de você. Ficou claro?','De outro jeito: tirou foto de uma carta, eu explico. Recebeu mensagem estranha, eu confiro. Precisa de atendimento, eu mostro onde ir. Ficou mais claro?','Eu explico cartas.\nEu confiro mensagens.\nEu mostro onde pedir ajuda.']}
+};
+const SUG=[['debito','O que é débito automático?'],['pix','O que é Pix?'],['golpe','Como saber se é golpe?']];
+const MAX_CONVS=40, MAX_MSGS=200;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const when=t=>{const d=new Date(t),n=new Date();const hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'Hoje, '+hm:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+', '+hm};
+const convById=id=>st.d.chats.find(c=>c.id===id);
+function renderConvList(){
+  const box=$('#convList');box.textContent='';
+  const list=[...st.d.chats].sort((a,b)=>b.updated-a.updated);
+  if(!list.length){const p=document.createElement('p');p.className='small';p.textContent='Você ainda não tem conversas. Toque em "Começar nova conversa".';box.appendChild(p);return}
+  list.forEach(c=>{
+    const card=document.createElement('div');card.className='card conv';
+    const open=document.createElement('button');open.className='open';open.dataset.open=c.id;
+    const b=document.createElement('b');b.textContent=c.title;const sp=document.createElement('span');
+    const last=[...c.msgs].reverse().find(m=>m.who==='u');sp.textContent=when(c.updated)+(last?' · '+last.text.slice(0,50):'');
+    open.append(b,sp);
+    const del=document.createElement('button');del.className='del';del.dataset.delc=c.id;del.setAttribute('aria-label','Apagar conversa "'+c.title+'"');del.textContent='×';
+    card.append(open,del);box.appendChild(card);
+  });
+}
+function newConv(intro){
+  const c={id:uid(),title:'Nova conversa',created:Date.now(),updated:Date.now(),msgs:[],topic:null,lvl:0};
+  st.d.chats.push(c);
+  if(st.d.chats.length>MAX_CONVS){st.d.chats.sort((a,b)=>a.updated-b.updated);st.d.chats.splice(0,st.d.chats.length-MAX_CONVS)}
+  st.conv=c.id;$('#chatBox').textContent='';
+  pushMsg('c',intro||'Oi! Pode me perguntar o que quiser, com calma. Se não entender, é só tocar em "Não entendi" que eu explico de outro jeito.');
+  showSugg();saveData();
+}
+function openConv(id){
+  const c=convById(id);if(!c)return;st.conv=id;
+  const box=$('#chatBox');box.textContent='';c.msgs.forEach(m=>drawMsg(m.who,m.text));
+  showSugg();go('chat');setTimeout(()=>{const sc=$('#chat');sc.scrollTop=sc.scrollHeight},30);
+}
+function showSugg(){const s=$('#sugg');s.textContent='';SUG.forEach(x=>{const b=document.createElement('button');b.className='chip';b.dataset.t=x[0];b.textContent=x[1];s.appendChild(b)})}
+function drawMsg(who,text,rate){
+  const box=$('#chatBox');const d=document.createElement('div');d.className='msg '+who;d.style.whiteSpace='pre-line';
+  const t=document.createElement('span');t.textContent=text;d.appendChild(t);
+  if(who==='c'){const b=document.createElement('button');b.className='say';b.innerHTML='<svg><use href="#i-sound"/></svg>Ouvir';b.onclick=()=>speak(t.textContent.replace(/\n/g,'. '),rate);d.appendChild(document.createElement('br'));d.appendChild(b)}
+  box.appendChild(d);const sc=$('#chat');sc.scrollTop=sc.scrollHeight;return t;
+}
+function pushMsg(who,text,rate){
+  const c=convById(st.conv);if(c){c.msgs.push({who,text,t:Date.now()});if(c.msgs.length>MAX_MSGS)c.msgs.splice(0,c.msgs.length-MAX_MSGS);c.updated=Date.now();
+    if(who==='u'&&c.title==='Nova conversa')c.title=text.length>40?text.slice(0,38)+'…':text;saveData()}
+  return drawMsg(who,text,rate);
+}
+function typing(){const box=$('#chatBox');const t=document.createElement('div');t.className='typing';t.innerHTML='<i></i><i></i><i></i>';box.appendChild(t);$('#chat').scrollTop=$('#chat').scrollHeight;return t}
+function owl(text,rate,delay=900){const t=typing();setTimeout(()=>{t.remove();pushMsg('c',text,rate);if(rate)speak(text.replace(/\n/g,'. '),rate)},delay)}
+async function owlAI(rate){
+  const c=convById(st.conv);if(!c)return false;
+  st.busy=true;const t=typing();let live=null;
+  const transcript=c.msgs.slice(-24).map(m=>(m.who==='u'?'Pessoa: ':'Coruja: ')+m.text).join('\n');
+  try{
+    const r=await ai(`${guia()}
+Conversa até agora:
+${transcript}
+
+Escreva somente a próxima fala da coruja.`,{modelTier:'default',cache:false,onText:({text})=>{if(!text||text==='Thinking...')return;if(!live){t.remove();live=drawMsg('c','',rate)}live.textContent=text;$('#chat').scrollTop=$('#chat').scrollHeight}});
+    const ans=(r.text||'').trim()||'Desculpe, não consegui responder agora. Pode perguntar de novo?';
+    if(live)live.parentElement.remove();else t.remove();
+    pushMsg('c',ans,rate);if(rate)speak(ans.replace(/\n/g,'. '),rate);
+    return true;
+  }catch(e){
+    aiFail(e);if(live)live.parentElement.remove();else t.remove();
+    if(e&&e.code==='rate_limited'){pushMsg('c','Estou recebendo muitas perguntas agora. Espere um minutinho e pergunte de novo, por favor.');return true}
+    return false;
+  }finally{st.busy=false}
+}
+async function ask(text){
+  if(st.busy)return;
+  pushMsg('u',text);
+  if(aiReady()&&await owlAI())return;
+  const c=convById(st.conv);const k=Object.keys(TOP).find(k=>TOP[k].k.test(text.toLowerCase()));
+  if(k){c.topic=k;c.lvl=0;owl(TOP[k].a[0])}
+  else owl('Essa eu ainda estou aprendendo. Experimente perguntar sobre débito automático, Pix ou como saber se é golpe. Se for urgente, toque em "Chamar família".');
+}
+async function quick(q){
+  if(st.busy)return;
+  const lab={naoentendi:'Não entendi',repete:'Repete',devagar:'Fala mais devagar'}[q];
+  pushMsg('u',lab);
+  if(aiReady()&&await owlAI(q==='devagar'?0.7:undefined))return;
+  const c=convById(st.conv);
+  if(!c.topic){owl('Claro! Primeiro me conte sua dúvida, ou toque em uma das perguntas aqui embaixo.');return}
+  const a=TOP[c.topic].a;
+  if(q==='devagar'){owl(a[2],0.7);return}
+  if(c.lvl>=1&&q==='naoentendi'){owl('Tudo bem, isso acontece! Quer que eu chame alguém da sua família para ajudar? Você também pode buscar atendimento presencial em "Onde buscar ajuda", na tela inicial.');setTimeout(()=>{$('#sugg').innerHTML='<button class="chip yel" data-fam2="call">Chamar minha família</button><button class="chip" data-g2="ajuda">Onde buscar ajuda</button>'},1000);return}
+  c.lvl=1;saveData();owl(a[1]);
+}
+
+/* ---------- Onde buscar ajuda ---------- */
+const UNITS=[
+ ['Almirante Tamandaré',-25.3255,-49.3103,'Rua João Batista de Siqueira, 282 (Fórum) — Almirante Tamandaré/PR','(41) 3219-7385'],
+ ['Apucarana',-23.5508,-51.4610,'Rua Professor Erasto Gaertner, 126, Centro — Apucarana/PR','(43) 3424-1341'],
+ ['Campo Mourão',-24.0463,-52.3789,'Rua Santa Cruz, 923, Centro — Campo Mourão/PR','(44) 3524-4768'],
+ ['Cascavel',-24.9555,-53.4552,'Rua São Paulo, 346, Centro — Cascavel/PR','(45) 3224-1471'],
+ ['Colombo',-25.2925,-49.2244,'Rua Santo Pascoal Franceschi, 248, Osasco — Colombo/PR','(41) 98775-5733'],
+ ['Curitiba',-25.4284,-49.2733,'Rua José Bonifácio, 66, Centro (atrás da Catedral) — Curitiba/PR','(41) 3219-7300'],
+ ['Foz do Iguaçu',-25.5478,-54.5882,'Av. Brasil, 1829, sala 01, Centro — Foz do Iguaçu/PR','(45) 3527-7417'],
+ ['Francisco Beltrão',-26.0814,-53.0546,'Rua Tenente Camargo, 1312, Presidente Kennedy — Francisco Beltrão/PR','(46) 3211-5300'],
+ ['Guarapuava',-25.3907,-51.4622,'Av. Manoel Ribas, 2537, Centro — Guarapuava/PR','(42) 99142-7095'],
+ ['Londrina',-23.3103,-51.1628,'Av. Bandeirantes, 263, Vila Ipiranga — Londrina/PR','(43) 3521-3703'],
+ ['Maringá',-23.4205,-51.9331,'Av. Tiradentes, 1289, Zona 4 — Maringá/PR','(44) 3366-3300'],
+ ['Paranavaí',-23.0731,-52.4652,'Rua Getúlio Vargas, 620, Centro — Paranavaí/PR','(44) 3482-0800'],
+ ['Pato Branco',-26.2287,-52.6706,'Rua Maria Bueno, 284, Sambugaro (Fórum) — Pato Branco/PR','(46) 98832-8476'],
+ ['Ponta Grossa',-25.0916,-50.1668,'Rua Doutor Leopoldo Guimarães da Cunha, 300 — Ponta Grossa/PR','(42) 3311-3700'],
+ ['São José dos Pinhais',-25.5305,-49.2064,'Largo Vereador Segismundo Salata, 192, Centro — São José dos Pinhais/PR','(41) 3388-7550'],
+ ['Umuarama',-23.7663,-53.3153,'Rua Desembargador Munhoz de Mello, 3792, Zona I — Umuarama/PR','(44) 3624-8413'],
+ ['União da Vitória',-26.2287,-51.0862,'Rua Cruz Machado, 141, Centro — União da Vitória/PR','(42) 99135-6803']
+].map(u=>({sede:u[0],lat:u[1],lon:u[2],addr:u[3],tel:u[4]}));
+const CITIES=[['Curitiba',-25.4284,-49.2733],['Pinhais',-25.4447,-49.1925],['Araucária',-25.5929,-49.4047],['Campo Largo',-25.4590,-49.5277],['Colombo',-25.2925,-49.2244],['Almirante Tamandaré',-25.3255,-49.3103],['São José dos Pinhais',-25.5305,-49.2064],['Fazenda Rio Grande',-25.6620,-49.3073],['Ponta Grossa',-25.0916,-50.1668],['Londrina',-23.3103,-51.1628],['Maringá',-23.4205,-51.9331],['Apucarana',-23.5508,-51.4610],['Cascavel',-24.9555,-53.4552],['Toledo',-24.7246,-53.7412],['Marechal Cândido Rondon',-24.5560,-54.0567],['Foz do Iguaçu',-25.5478,-54.5882],['Arapongas',-23.4153,-51.4244],['Telêmaco Borba',-24.3245,-50.6176],['Irati',-25.4672,-50.6510],['Paranaguá',-25.5161,-48.5225],['Guarapuava',-25.3907,-51.4622],['Umuarama',-23.7663,-53.3153],['Campo Mourão',-24.0463,-52.3789],['Paranavaí',-23.0731,-52.4652],['Francisco Beltrão',-26.0814,-53.0546],['Pato Branco',-26.2287,-52.6706],['União da Vitória',-26.2287,-51.0862]];
+const CEPS=[[80000,82999,'Curitiba'],[83320,83349,'Pinhais'],[83700,83729,'Araucária'],[83600,83609,'Campo Largo'],[83400,83414,'Colombo'],[83500,83514,'Almirante Tamandaré'],[83000,83189,'São José dos Pinhais'],[84000,84099,'Ponta Grossa'],[86000,86099,'Londrina'],[87000,87119,'Maringá'],[85800,85827,'Cascavel'],[85900,85929,'Toledo'],[85960,85969,'Marechal Cândido Rondon'],[85850,85869,'Foz do Iguaçu']];
+const km=(a,b,c,d)=>{const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))};
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nearestUnit(lat,lon){let best=null,bd=1e9;UNITS.forEach(u=>{const d=km(lat,lon,u.lat,u.lon);if(d<bd){bd=d;best=u}});return{unit:best,dist:bd}}
+function nearestCity(lat,lon){let best=null,bd=1e9;CITIES.forEach(c=>{const d=km(lat,lon,c[1],c[2]);if(d<bd){bd=d;best=c}});return{city:best,dist:bd}}
+function renderHelp(cityName,lat,lon,viaGeo){
+  const direct=UNITS.find(u=>norm(u.sede)===norm(cityName));
+  const {unit,dist}=direct&&!viaGeo?{unit:direct,dist:0}:nearestUnit(lat,lon);
+  const here=direct&&unit===direct;
+  const kmTxt=dist<1?'menos de 1 km':'cerca de '+Math.round(dist)+' km';
+  $('#aTitle').textContent=here?'Tem atendimento na sua cidade':'Atendimento mais perto de você';
+  $('#aSub').textContent=viaGeo
+    ?(dist>350?'Você parece estar fora do Paraná. A unidade da Defensoria Pública do Paraná mais próxima fica em '+unit.sede+', a '+kmTxt+'. Procure também a Defensoria Pública do seu estado.':'Pela sua localização, a unidade da Defensoria Pública mais próxima fica em '+unit.sede+', a '+kmTxt+' de você.')
+    :(here?cityName+' tem unidade da Defensoria Pública.':cityName+' não tem unidade própria da Defensoria Pública. A mais próxima fica em '+unit.sede+', a '+kmTxt+'.');
+  const maps=viaGeo?'https://www.google.com/maps/dir/?api=1&origin='+lat+','+lon+'&destination='+encodeURIComponent(unit.addr):'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(unit.addr);
+  const cityLabel=esc(cityName||unit.sede);
+  $('#aList').innerHTML=
+   '<div class="card svc"><span class="tag '+(here||dist<15?'g':'o')+'">'+(here?'Na sua cidade':viaGeo?'Mais perto de você':'Cidade mais próxima')+'</span><h3><svg width="22" height="22" style="color:var(--navy)"><use href="#i-pin"/></svg>Defensoria Pública · '+esc(unit.sede)+'</h3><p class="small" style="margin-bottom:4px">Atendimento jurídico gratuito</p><p style="margin-bottom:2px">'+esc(unit.addr)+'</p><p style="margin:0;font-weight:700">Telefone: '+esc(unit.tel)+'</p><div class="acts"><a href="'+maps+'" target="_blank" rel="noopener"><svg><use href="#i-map"/></svg>Ver rota</a><a href="tel:'+digits(unit.tel)+'" style="background:var(--butter);color:var(--navy)"><svg><use href="#i-phone"/></svg>Ligar</a></div></div>'+
+   '<div class="card svc"><h3>Disque Defensoria</h3><p style="margin:0">Telefone <b>129</b>, para orientação jurídica gratuita.</p></div>'+
+   '<div class="card svc"><h3>Disque 100</h3><p style="margin:0">Denúncias de violência contra a pessoa idosa. Ligação gratuita, 24 horas.</p></div>'+
+   '<div class="card svc"><h3>Procon e CRAS de '+cityLabel+'</h3><p style="margin:0">Procon para problemas com bancos, lojas e cobranças. CRAS para apoio social. Consulte o endereço na prefeitura.</p></div>';
+  go('ajudaRes');
+}
+async function cityFromViaCep(cep){
+  try{
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),5000);
+    const r=await fetch('https://viacep.com.br/ws/'+cep+'/json/',{signal:ctl.signal});clearTimeout(tm);
+    const j=await r.json();if(j&&!j.erro&&j.localidade)return{name:j.localidade,uf:j.uf};
+  }catch(e){}
+  return null;
+}
+async function findHelp(){
+  const raw=digits($('#cep').value);let cityName=null;
+  if($('#cityPick').style.display==='block')cityName=$('#city').value;
+  else if(raw.length===8){
+    st.d.cep=$('#cep').value;saveData();
+    const n=+raw.slice(0,5);const hit=CEPS.find(c=>n>=c[0]&&n<=c[1]);
+    if(hit)cityName=hit[2];
+    else{
+      const b=$('#cepGo');b.disabled=true;b.textContent='Procurando…';
+      const v=await cityFromViaCep(raw);b.disabled=false;b.textContent='Procurar';
+      if(v&&CITIES.some(c=>norm(c[0])===norm(v.name)))cityName=CITIES.find(c=>norm(c[0])===norm(v.name))[0];
+      else{$('#cityPick').style.display='block';$('#city').innerHTML=CITIES.map(c=>'<option>'+esc(c[0])+'</option>').join('');if(v)$('#cityPick label').textContent='Seu CEP é de '+v.name+'/'+v.uf+'. Escolha a cidade mais perto de você:';else $('#cityPick label').textContent='Não achamos esse CEP. Escolha sua cidade:';return}
+    }
+  }
+  else{toast('Digite um CEP com 8 números.');return}
+  const c=CITIES.find(x=>x[0]===cityName);
+  renderHelp(cityName,c[1],c[2],false);
+}
+function useLocation(){
+  const msg=$('#geoMsg'),b=$('#geoGo');
+  if(!navigator.geolocation){msg.textContent='Este aparelho não informa a localização. Digite o seu CEP abaixo.';return}
+  msg.textContent='Procurando onde você está… Se o celular perguntar, toque em "Permitir".';b.disabled=true;b.style.opacity=.6;
+  navigator.geolocation.getCurrentPosition(p=>{
+    b.disabled=false;b.style.opacity=1;msg.textContent='';
+    const {latitude:lat,longitude:lon}=p.coords;const nc=nearestCity(lat,lon);
+    renderHelp(nc.dist<30?nc.city[0]:null,lat,lon,true);
+  },err=>{
+    b.disabled=false;b.style.opacity=1;
+    msg.textContent=err&&err.code===1?'A localização não foi permitida. Você pode permitir nas configurações do celular ou digitar o CEP abaixo.':'Não consegui achar sua localização agora. Digite o seu CEP abaixo.';
+  },{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+}
+
+/* ---------- Aprender ---------- */
+const TIPS=[
+ ['i-family','"Oi, mãe, troquei de número"','Golpistas fingem ser filhos ou netos com número novo e pedem um Pix urgente. Antes de qualquer coisa, ligue para o número antigo da pessoa e confirme. Quem é da família pode esperar.'],
+ ['i-shield','Como saber se uma notícia é verdadeira','Veja quem enviou e de onde veio a notícia. Desconfie de mensagens com muitos pontos de exclamação, letras maiúsculas e pedidos para repassar. Antes de compartilhar, use o "É verdade?".'],
+ ['i-lock','Banco nunca pede senha','Banco, INSS e governo não pedem senha, código ou dados por mensagem ou ligação. Se pedirem, é golpe. Desligue e ligue você mesmo para o número do cartão.']
+];
+
+/* ---------- Família ---------- */
+function fam(kind){
+  const d=st.d,n=d.nome||'seu contato de confiança',t=d.tel;let h='';
+  if(kind==='call'){h='<h3>Chamar '+esc(d.nome||'minha família')+'</h3>'+(t?'<p>Ligar para <b>'+esc(t)+'</b>.</p><a class="btn center" href="tel:'+digits(t)+'" style="text-decoration:none">Ligar agora</a>':'<p>Você ainda não cadastrou um contato de confiança.</p><button class="btn" data-go2="ajustes">Cadastrar agora</button>')}
+  else{const txt=kind==='msg'&&st.v?'Recebi esta mensagem e o Confere AI disse: "'+RES[st.v.s].t+'". Pode me ajudar a ver?\n\n'+st.v.txt:'Recebi um documento e o Confere AI me explicou: '+$('#dWhat').textContent+' Pode me ajudar?';
+    const wa=t?'https://wa.me/55'+digits(t)+'?text='+encodeURIComponent(txt):'https://wa.me/?text='+encodeURIComponent(txt);
+    h='<h3>Enviar para '+esc(n)+'</h3><div class="quote">'+esc(txt)+'</div><a class="btn" href="'+wa+'" target="_blank" rel="noopener" style="text-decoration:none"><span class="ic"><svg><use href="#i-chat"/></svg></span>Enviar pelo WhatsApp</a><button class="btn out" id="cpy"><span class="ic"><svg><use href="#i-copy"/></svg></span>Copiar mensagem</button>';st._cpy=txt}
+  $('#sheet').innerHTML=h+'<button class="btn out center" id="close">Fechar</button>';$('#modal').classList.add('on');
+}
+function sheet(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on')}
+const closeSheet=()=>$('#modal').classList.remove('on');
+
+/* ---------- Login com telefone e senha de 4 números ---------- */
+const pin={mode:'enter',val:'',first:'',show:false,cloud:null};
+function drawPin(){
+  $$('#pinDots i').forEach((i,k)=>{i.classList.toggle('on',k<pin.val.length);i.textContent='';i.style.cssText=''});
+  if(pin.show)$$('#pinDots i').forEach((i,k)=>{if(k<pin.val.length){i.textContent=pin.val[k];i.style.cssText='background:#fff;color:var(--navy);font:800 16px Nunito;display:flex;align-items:center;justify-content:center'}});
+}
+function pinScreen(mode,err){
+  pin.mode=mode;pin.val='';
+  const T={create:['Crie sua senha','Escolha 4 números fáceis de lembrar. Não use a senha do banco.'],confirm:['Confirme sua senha','Digite os mesmos 4 números de novo.'],enter:['Digite sua senha','Conta '+fmtPhone(st.pending||'')+'. Use os 4 números da sua senha.'],cloud:['Recuperar sua conta','Encontramos uma cópia de segurança deste número. Digite a senha que você usava.']}[mode];
+  $('#pinTitle').textContent=T[0];$('#pinSub').textContent=T[1];$('#pinErr').textContent=err||'';
+  $('#pinForgot').style.display=mode==='enter'||mode==='cloud'?'block':'none';
+  drawPin();if(cur!=='pin')go('pin',false);
+}
+async function loginGo(){
+  const d=digits($('#lgTel').value);
+  if(d.length<10||d.length>11){toast('Digite o celular com DDD. Ex.: (41) 99999-0000');return}
+  st.pending=d;
+  if(mem.accounts[d]){pinScreen('enter');return}
+  const b=$('#lgGo');b.disabled=true;b.textContent='Um momento…';
+  const rec=await cloudFetch(d);b.disabled=false;b.textContent='Continuar';
+  if(rec&&rec.hash&&rec.salt){pin.cloud=rec;pinScreen('cloud');return}
+  pin.cloud=null;pinScreen('create');
+}
+async function pinDone(){
+  const p=pin.val,ph=st.pending;
+  if(pin.mode==='create'){if(weakPin(p)){pinScreen('create','Essa senha é fácil de adivinhar. Escolha outros números.');return}pin.first=p;pinScreen('confirm');return}
+  if(pin.mode==='confirm'){
+    if(p!==pin.first){pinScreen('create','As senhas não foram iguais. Vamos tentar de novo.');return}
+    const salt=newSalt();mem.accounts[ph]={salt,hash:await hashPin(salt,p),fails:0,lockUntil:0,data:Object.assign(DEF(),legacy&&!Object.keys(mem.accounts).length?{m:legacy.m||null,fs:legacy.fs||1,rate:legacy.rate||0.95,nome:legacy.nome||'',tel:legacy.tel||''}:{})};
+    persist();startSession(ph,true);return;
+  }
+  const a=pin.mode==='cloud'?pin.cloud:mem.accounts[ph];
+  if(!a){pinScreen('create');return}
+  if(a.lockUntil&&Date.now()<a.lockUntil){pinScreen(pin.mode,'Muitas tentativas. Espere '+Math.ceil((a.lockUntil-Date.now())/1000)+' segundos.');return}
+  if(await hashPin(a.salt,p)===a.hash){
+    if(pin.mode==='cloud'){mem.accounts[ph]={salt:a.salt,hash:a.hash,fails:0,lockUntil:0,data:Object.assign(DEF(),a.data||{})};persist();toast('Conta recuperada da cópia de segurança!')}
+    else{a.fails=0;a.lockUntil=0;persist()}
+    startSession(ph,false);
+  }else{
+    a.fails=(a.fails||0)+1;let msg='Senha errada. Tente de novo.';
+    if(a.fails>=5){a.lockUntil=Date.now()+60000;a.fails=0;msg='Senha errada 5 vezes. Espere 1 minuto para tentar de novo.'}
+    if(pin.mode!=='cloud')persist();pinScreen(pin.mode,msg);
+  }
+}
+function startSession(ph,isNew){
+  st.phone=ph;st.d=Object.assign(DEF(),acc().data||{});if(!Array.isArray(st.d.chats))st.d.chats=[];
+  st.conv=null;st.hist=[];$('#chatBox').textContent='';$('#lgTel').value='';
+  store.set(SESSION_KEY,{phone:ph});applySettings();
+  if(isNew||!st.d.m)go('primeiro1',false);else{go('inicio',false);toast('Que bom te ver de novo!')}
+  scheduleCloud(1500);
+}
+function logout(){
+  sheet('<h3>Sair da conta?</h3><p>Suas conversas continuam guardadas neste aparelho. Para entrar de novo, use o número e a senha de 4 números.</p><button class="btn center" id="logoutYes">Sair</button><button class="btn out center" id="close">Cancelar</button>');
+}
+function doLogout(){closeSheet();store.del(SESSION_KEY);st.phone=null;st.d=DEF();st.conv=null;st.hist=[];$('#chatBox').textContent='';applySettings();go('login',false)}
+function forgot(){
+  sheet('<h3>Esqueceu a senha?</h3><p>Por segurança, ninguém consegue ver a sua senha, nem o Confere AI.</p><p>Peça ajuda à pessoa de confiança da família. Se tiver um arquivo de cópia de segurança, você pode criar uma senha nova e depois restaurar o arquivo em Ajustes.</p><button class="btn center" id="resetAcc">Criar senha nova neste aparelho</button><p class="small">Atenção: as conversas guardadas neste aparelho para este número serão apagadas.</p><button class="btn out center" id="close">Voltar</button>');
+}
+
+/* ---------- Cópia de segurança (nuvem + arquivo) ---------- */
+let db=null,uidCloud=null,cloudT=null,cloudBusy=false,cloudTried=false;
+const cloudReady=(async()=>{try{if(window.claude&&claude.use){db=await claude.use('db');const u=await claude.use('user');if(db&&u&&u.id)uidCloud=await u.id()}}catch(e){db=null}cloudTried=true;updateBackupUI()})();
+const cloudRef=ph=>db.collection('data/users/'+uidCloud).doc('conta-'+ph);
+function packAccount(){
+  const a=acc();const data=JSON.parse(JSON.stringify(st.d));
+  let pack={app:'confere-ai',v:2,phone:st.phone,salt:a.salt,hash:a.hash,data,at:Date.now()};
+  while(JSON.stringify(pack).length>240000&&pack.data.chats.length){pack.data.chats.sort((x,y)=>x.updated-y.updated);pack.data.chats.shift()}
+  return pack;
+}
+async function cloudFetch(ph){
+  await Promise.race([cloudReady,new Promise(r=>setTimeout(r,4000))]);
+  if(!db||!uidCloud)return null;
+  try{const s=await Promise.race([cloudRef(ph).get(),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),8000))]);return s.exists?s.data():null}catch(e){return null}
+}
+function scheduleCloud(ms=4000){clearTimeout(cloudT);cloudT=setTimeout(()=>cloudSave(false),ms)}
+async function cloudSave(manual){
+  if(!st.phone)return;
+  if(!db||!uidCloud){if(manual)toast('A cópia na nuvem não está disponível aqui. Use "Baixar arquivo de cópia".');updateBackupUI();return}
+  if(cloudBusy){scheduleCloud(2000);return}
+  cloudBusy=true;
+  try{const p=packAccount();await cloudRef(st.phone).set(p);st.d.backupAt=p.at;acc().data=st.d;persist();if(manual)toast('Cópia de segurança feita!')}
+  catch(e){if(e&&(e.code==='invalid_argument'||e.code==='revoked'||e.code==='not_granted')){db=null}if(manual)toast(e&&e.code==='invalid_argument'?'A cópia na nuvem não está disponível para esta conta. Use "Baixar arquivo de cópia".':e&&e.code==='quota_exceeded'?'A nuvem está cheia. Baixe o arquivo de cópia.':'Não consegui fazer a cópia agora. Tente de novo mais tarde.')}
+  finally{cloudBusy=false;updateBackupUI()}
+}
+function updateBackupUI(){
+  const el=$('#bkStatus');if(!el)return;
+  const at=st.d.backupAt;
+  if(!cloudTried)el.textContent='Verificando a cópia na nuvem…';
+  else if(db&&uidCloud)el.textContent=(at?'Última cópia na nuvem: '+when(at)+'. ':'Ainda não há cópia na nuvem. ')+'A cópia é feita sozinha sempre que algo muda.';
+  else el.textContent='A cópia automática na nuvem não está disponível neste aparelho. Use o arquivo de cópia e guarde em um lugar seguro.';
+  $('#bkCloud').style.display=db&&uidCloud?'flex':'none';
+}
+async function downloadBackup(){
+  if(!st.phone)return;
+  const txt=JSON.stringify(packAccount(),null,1);const name='confere-ai-copia-'+new Date().toISOString().slice(0,10)+'.json';
+  try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:txt});toast('Arquivo de cópia salvo.');return}}catch(e){if(e&&e.code&&/declin|cancel|abort/i.test(e.code+(e.message||''))){toast('Arquivo não salvo.');return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Arquivo de cópia baixado.')}
+  catch(e){toast('Não consegui baixar o arquivo neste navegador.')}
+}
+function restoreFile(e){
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();r.onload=()=>{
+    try{const p=JSON.parse(r.result);if(p.app!=='confere-ai'||!p.data)throw 0;
+      st._restore=p;
+      sheet('<h3>Restaurar esta cópia?</h3><p>Cópia de '+esc(fmtPhone(String(p.phone||'')))+', feita em '+esc(p.at?when(p.at):'data desconhecida')+', com '+((p.data.chats||[]).length)+' conversa(s).</p><p class="small">Os ajustes e conversas atuais desta conta serão trocados pelos da cópia. Sua senha atual continua a mesma.</p><button class="btn center" id="restoreYes">Restaurar</button><button class="btn out center" id="close">Cancelar</button>');
+    }catch(x){toast('Esse arquivo não é uma cópia do Confere AI.')}
+  };r.readAsText(f);
+}
+function doRestore(){
+  const p=st._restore;if(!p)return;closeSheet();
+  st.d=Object.assign(DEF(),p.data);if(!Array.isArray(st.d.chats))st.d.chats=[];st.conv=null;$('#chatBox').textContent='';
+  saveData();applySettings();toast('Cópia restaurada!');updateBackupUI();
+}
+
+/* ---------- Ligações dos botões ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-go]');if(!b)return;
+  if(b.dataset.k!==undefined){const k=b.dataset.k;if(k==='x')pin.val=pin.val.slice(0,-1);else if(k==='s')pin.show=!pin.show;else if(pin.val.length<4)pin.val+=k;$('#pinErr').textContent='';drawPin();if(pin.val.length===4)setTimeout(pinDone,150);return}
+  if(b.dataset.go){go(b.dataset.go);return}
+  if(b.dataset.go2){closeSheet();go(b.dataset.go2);return}
+  if(b.dataset.g2){go(b.dataset.g2);return}
+  if(b.dataset.open){openConv(b.dataset.open);return}
+  if(b.dataset.delc){const c=convById(b.dataset.delc);st._del=b.dataset.delc;sheet('<h3>Apagar esta conversa?</h3><p>"'+esc(c?c.title:'')+'"</p><button class="btn center" id="delYes" style="background:var(--red)">Apagar</button><button class="btn out center" id="close">Cancelar</button>');return}
+  if(b.dataset.m){st.d.m=b.dataset.m;saveData();applySettings();speak(b.dataset.m==='vovo'?'Oi! Eu sou a Vovó Coruja.':'Oi! Eu sou o Vovô Coruja.');return}
+  if(b.parentElement&&b.parentElement.dataset.set){const k=b.parentElement.dataset.set;st.d[k]=k==='m'?b.dataset.v:+b.dataset.v;saveData();applySettings();return}
+  if(b.dataset.speak){speak(b.dataset.speak);return}
+  if(b.dataset.doc){st.doc=b.dataset.doc;st.files=[];$('#thumbs').textContent='';$$('[data-doc]').forEach(x=>x.style.outline=x===b?'3px solid var(--navy)':'');$('#pages').textContent='Exemplo escolhido: '+DOCS[st.doc].t;enableSend();return}
+  if(b.dataset.ex!==undefined){const x=EX[+b.dataset.ex];$('#vText').value=x.txt;$('#vText').dataset.forced=x.s;return}
+  if(b.dataset.q){quick(b.dataset.q);return}
+  if(b.dataset.t){ask(b.textContent);return}
+  if(b.dataset.fam){fam(b.dataset.fam);return}
+  if(b.dataset.fam2){fam(b.dataset.fam2);return}
+  switch(b.id){
+    case 'close':closeSheet();return;
+    case 'cpy':(navigator.clipboard?navigator.clipboard.writeText(st._cpy):Promise.reject()).then(()=>toast('Mensagem copiada!'),()=>toast('Selecione o texto e copie.'));return;
+    case 'delYes':st.d.chats=st.d.chats.filter(c=>c.id!==st._del);if(st.conv===st._del)st.conv=null;saveData();closeSheet();renderConvList();toast('Conversa apagada.');return;
+    case 'logoutYes':doLogout();return;
+    case 'restoreYes':doRestore();return;
+    case 'resetAcc':delete mem.accounts[st.pending];persist();closeSheet();pin.cloud=null;pinScreen('create');return;
+  }
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeSheet()});
+$('#btnBack').onclick=back;$('#btnHome').onclick=()=>{st.hist=[];go('inicio',false)};$('#btnGear').onclick=()=>go('ajustes');
+$('#p1next').onclick=()=>go('primeiro2');
+const finishFirst=()=>{st.d.nome=$('#cNome').value.trim();st.d.tel=$('#cTel').value.trim();if(!st.d.m)st.d.m='vovo';saveData();applySettings();st.hist=[];go('inicio',false);toast('Pronto! '+(st.d.m==='vovoo'?'O Vovô':'A Vovó')+' Coruja vai te acompanhar.')};
+$('#p3save').onclick=finishFirst;$('#p3skip').onclick=()=>{$('#cNome').value='';$('#cTel').value='';finishFirst()};
+$('#fCam').onchange=filesPicked;$('#fGal').onchange=filesPicked;$('#sendDoc').onclick=readDoc;
+$('#dListen').onclick=()=>speak([$('#dTitle').textContent,'O que é: '+$('#dWhat').textContent,'O que estão pedindo: '+$('#dAsk').textContent,'Tem prazo? '+$('#dDue').textContent,'O que fazer agora: '+[...$('#dTodo').children].map(l=>l.textContent).join(' ')].join('. '));
+$('#dAskOwl').onclick=()=>{newConv('Vi o seu documento: '+$('#dWhat').textContent+' Qual parte você quer que eu explique melhor?');const c=convById(st.conv);if(c){c.title='Sobre: '+$('#dTitle').textContent;saveData()}go('chat')};
+$('#vEx').innerHTML=EX.map((x,i)=>'<button class="chip" data-ex="'+i+'">'+esc(x.lab)+'</button>').join('');
+$('#vText').addEventListener('input',()=>delete $('#vText').dataset.forced);
+$('#vCheck').onclick=()=>check($('#vText').value,$('#vText').dataset.forced);
+$('#vListen').onclick=()=>speak($('#vStatus').textContent+'. Por quê? '+$('#vWhy').innerText+'. O que fazer: '+$('#vDo').textContent);
+$('#chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#chatIn').value.trim();if(!v)return;$('#chatIn').value='';ask(v)});
+$('#newConv').onclick=()=>{st.conv=null;go('chat')};
+$('#dMic').onclick=()=>{st.conv=null;go('chat');setTimeout(()=>{try{$('#chatIn').focus()}catch(e){}toast('Toque no microfone do teclado do celular para falar.')},300)};
+$('#cep').addEventListener('input',e=>{let v=digits(e.target.value).slice(0,8);if(v.length>5)v=v.slice(0,5)+'-'+v.slice(5);e.target.value=v;$('#cityPick').style.display='none'});
+$('#cepGo').onclick=findHelp;$('#geoGo').onclick=useLocation;
+$('#aSave').onclick=()=>{st.d.nome=$('#aNome').value.trim();st.d.tel=$('#aTel').value.trim();saveData();applySettings();toast('Ajustes salvos.')};
+$('#lgTel').addEventListener('input',maskPhone);$('#lgTel').addEventListener('keydown',e=>{if(e.key==='Enter')loginGo()});$('#lgGo').onclick=loginGo;
+$('#pinForgot').onclick=forgot;$('#logout').onclick=logout;
+$('#bkCloud').onclick=()=>cloudSave(true);$('#bkFile').onclick=downloadBackup;$('#bkIn').onchange=restoreFile;
+document.addEventListener('keydown',e=>{if(cur!=='pin')return;if(/^\d$/.test(e.key)&&pin.val.length<4){pin.val+=e.key;drawPin();if(pin.val.length===4)setTimeout(pinDone,150)}else if(e.key==='Backspace'){pin.val=pin.val.slice(0,-1);drawPin()}});
+$('#tips').innerHTML=TIPS.map((t,i)=>'<details class="dica"'+(i===0?' open':'')+'><summary><span class="n"><svg><use href="#'+t[0]+'"/></svg></span>'+esc(t[1])+'</summary><div class="body"><p>'+esc(t[2])+'</p><button class="btn yel" data-speak="'+esc(t[2])+'"><span class="ic"><svg><use href="#i-sound"/></svg></span>Ouvir dica</button></div></details>').join('');
+$$('.side .flow').forEach(b=>b.addEventListener('click',()=>{if(!st.phone){toast('Entre com seu número primeiro.');return}if(!st.d.m&&b.dataset.go!=='primeiro1'){st.d.m='vovo';applySettings()}st.hist=b.dataset.go==='primeiro1'?[]:['inicio']}));
+
+/* ---------- início ---------- */
+applySettings();
+const ses=store.get(SESSION_KEY);
+if(ses&&ses.phone&&mem.accounts[ses.phone]){startSession(ses.phone,false)}else go('login',false);
+}
+
+</script>
+</body>
+</html>
