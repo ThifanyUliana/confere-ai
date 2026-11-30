@@ -131,6 +131,11 @@ input[type=file]{display:none}
 .send input{margin:0}
 .send button{width:56px;flex:none;border-radius:14px;border:none;background:var(--navy);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .send svg{width:24px;height:24px}
+.send button.mic2{background:var(--butter);color:var(--navy)}
+.send button.mic2.rec{background:var(--red);color:#fff;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.srcList a{display:block;color:var(--navy);font-weight:700;word-break:break-word;margin:0 0 8px;font-size:calc(16px*var(--fs))}
+.answer{font:800 calc(19px*var(--fs))/1.35 Nunito,sans-serif;color:var(--navy);margin:0 0 8px}
 .svc h3{display:flex;align-items:center;gap:8px}
 .svc .tag{display:inline-block;font-size:calc(13px*var(--fs));font-weight:700;border-radius:8px;padding:3px 8px;margin-bottom:8px}
 .tag.g{background:#E3F2E9;color:var(--green)}.tag.o{background:#FDEBDD;color:#A4481C}
@@ -340,11 +345,11 @@ details.dica .body{padding:0 16px 14px}
   <!-- É VERDADE? -->
   <section class="screen" id="verdade">
     <h2>É verdade?</h2>
-    <p>Cole aqui a mensagem que você recebeu, ou encaminhe pelo WhatsApp.</p>
-    <textarea id="vText" placeholder="Cole a mensagem aqui"></textarea>
-    <p class="small" style="margin-bottom:8px">Ou escolha um exemplo:</p>
+    <p>Cole a mensagem que você recebeu ou escreva sua pergunta. Exemplo: “É verdade que a aposentadoria vai aumentar?”</p>
+    <textarea id="vText" placeholder="Cole a mensagem ou escreva sua pergunta"></textarea>
+    <button class="btn center" id="vCheck">Conferir agora</button>
+    <p class="small" style="margin:6px 0 8px">Ou escolha um exemplo:</p>
     <div class="chips" id="vEx"></div>
-    <div class="foot"><button class="btn center" id="vCheck">Conferir agora</button></div>
   </section>
 
   <!-- RESULTADO VERDADE -->
@@ -353,11 +358,11 @@ details.dica .body{padding:0 16px 14px}
     <div class="quote" id="vQuote"></div>
     <div class="card"><h3>Por quê?</h3><p id="vWhy"></p></div>
     <div class="card"><h3>O que fazer</h3><p id="vDo"></p></div>
-    <p class="src" id="vSrc"></p>
+    <div class="card"><h3>Fontes</h3><div class="srcList" id="vSrc"></div></div>
     <button class="btn" id="vListen"><span class="ic"><svg><use href="#i-sound"/></svg></span>Ouvir explicação</button>
     <button class="btn out" data-fam="msg"><span class="ic"><svg><use href="#i-family"/></svg></span>Avisar minha família</button>
     <button class="tip" data-go="aprender"><svg><use href="#i-bulb"/></svg><div><b>Aprenda a reconhecer</b><span>Veja as dicas da coruja sobre golpes</span></div></button>
-    <p class="proto">Protótipo: a análise é simulada com regras simples.</p>
+    <p class="proto" id="vProto">Confira sempre nas fontes oficiais antes de tomar uma decisão.</p>
   </section>
 
   <!-- CONVERSAS SALVAS -->
@@ -378,7 +383,7 @@ details.dica .body{padding:0 16px 14px}
       <button class="chip yel" data-q="devagar">Fala mais devagar</button>
     </div>
     <div class="chips" id="sugg"></div>
-    <form class="send" id="chatForm"><input type="text" id="chatIn" placeholder="Escreva sua pergunta" aria-label="Sua pergunta"><button aria-label="Enviar"><svg><use href="#i-send"/></svg></button></form>
+    <form class="send" id="chatForm"><input type="text" id="chatIn" placeholder="Escreva sua pergunta" aria-label="Sua pergunta"><button type="button" class="mic2" id="chatMic" aria-label="Gravar áudio"><svg><use href="#i-mic"/></svg></button><button aria-label="Enviar"><svg><use href="#i-send"/></svg></button></form>
     </div>
   </section>
 
@@ -436,6 +441,8 @@ details.dica .body{padding:0 16px 14px}
       <input type="file" id="bkIn" accept=".json,application/json">
     </div>
     <div class="lock"><svg><use href="#i-lock"/></svg><p>A senha de 4 números é só do Confere AI. O app nunca pede senha do banco, código ou documento.</p></div>
+    <h3 style="margin-top:10px">Coruja com IA</h3>
+    <div class="card"><p class="small" id="aiTest" style="margin-bottom:10px">Toque para ver se a coruja com IA está respondendo.</p><button class="btn out" id="aiTestGo"><span class="ic"><svg><use href="#i-chat"/></svg></span>Testar a coruja com IA</button></div>
     <p class="who" id="whoAmI"></p>
     <div class="foot"><button class="btn out center" data-go="primeiro1">Ver o primeiro acesso de novo</button><button class="btn out center" id="logout">Sair da conta</button></div>
   </section>
@@ -551,15 +558,18 @@ async function askAI(prompt,opts={}){
   const images=opts.images?await Promise.all(opts.images.map(async b=>({media_type:b.type||'image/jpeg',data:await blobB64(b)}))):[];
   const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),45000);
   try{
-    const r=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,images}),signal:ctl.signal});
+    const r=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,images,search:!!opts.search}),signal:ctl.signal});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||typeof j.text!=='string')throw {code:r.status===429?'rate_limited':'worker_error',message:j.error||('HTTP '+r.status)};
     if(opts.onText)opts.onText({text:j.text});
-    return {text:j.text};
-  }finally{clearTimeout(tm)}
+    return {text:j.text,sources:Array.isArray(j.sources)?j.sources:[]};
+  }catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',message:'a IA demorou demais para responder'};if(e&&e.code)throw e;throw {code:'network',message:'não consegui falar com o Worker (rede ou CORS)'}}
+  finally{clearTimeout(tm)}
 }
+const aiErr=e=>e&&e.message?String(e.message).slice(0,140):'erro desconhecido';
+let aiErrShown=false;function aiWarn(e){if(!aiErrShown){aiErrShown=true;toast('A coruja com IA não respondeu ('+aiErr(e)+'). Usando respostas de exemplo.')}}
 function aiFail(e){if(e&&(e.code==='not_granted'||e.code==='capability_disabled'||e.code==='capability_removed'))aiOff=true}
-function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('sem json');return JSON.parse(t.slice(a,b+1))}
+function parseJSON(t){const m=t.lastIndexOf('{"veredito"');if(m>=0)t=t.slice(m);const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('sem json');return JSON.parse(t.slice(a,b+1))}
 const GUIA=`Você é a ${'{M}'}, a coruja do Confere AI, um assistente para pessoas com 60 anos ou mais no Brasil. Fale em português do Brasil.
 Regras que você sempre segue:
 1. Frases curtas e palavras do dia a dia. Se usar um termo técnico, explique logo em seguida.
@@ -602,7 +612,7 @@ Responda SOMENTE com um JSON neste formato:
 Se não conseguir ler, use "titulo":"Não consegui ler" e explique em "oque" como tirar uma foto melhor.`,{images:imgs,modelTier:'default',cache:false});
       const j=parseJSON(r.text);
       showDoc({t:j.titulo||'Seu documento',what:j.oque||'',ask:j.pedem||'',due:j.prazo||'',todo:Array.isArray(j.fazer)?j.fazer:[],help:!!j.justica},true);return;
-    }catch(e){aiFail(e);toast('Não consegui ler com a IA agora. Mostrando um exemplo.')}
+    }catch(e){aiFail(e);toast('Não consegui ler com a IA agora ('+aiErr(e)+'). Mostrando um exemplo.')}
   }
   setTimeout(()=>showDoc(DOCS[st.doc||'banco'],false),1500);
 }
@@ -618,14 +628,15 @@ function showDoc(d,real){
 const EX=[
  {lab:'"Você tem R$ 1.200 do INSS para receber"',txt:'URGENTE: Você tem R$ 1.200,00 do INSS para receber! Clique no link e confirme seus dados até hoje: bit.ly/inss-libera',s:'c'},
  {lab:'"Oi, mãe, troquei de número"',txt:'Oi mãe, troquei de número, salva esse. Tô com um problema, consegue fazer um Pix pra mim agora? Depois te devolvo.',s:'c'},
- {lab:'"Amanhã vai faltar água no bairro"',txt:'Atenção!! Amanhã vai faltar água no bairro inteiro o dia todo. Encha os baldes e avisa todo mundo!!!',s:'d'},
+ {lab:'"Amanhã vai faltar água no bairro"',txt:'Atenção!! Amanhã vai faltar água no bairro inteiro o dia todo. Encha os baldes e avisa todo mundo!!!',s:'c'},
  {lab:'"Prova de vida do INSS sem ir ao banco"',txt:'Você sabia? A prova de vida do INSS agora é feita automaticamente pelo governo, sem precisar ir ao banco. Na dúvida, confira no Meu INSS ou ligue 135.',s:'k'}
 ];
 const RES={
- c:{ic:'i-alert',t:'Cuidado, parece golpe',why:[],do:'Não clique no link, não faça Pix e não passe seus dados. Apague a mensagem e, se quiser, avise sua família.',src:'Conferido com sinais comuns de golpe.'},
- d:{ic:'i-q',t:'Não foi possível confirmar',why:['Não encontramos nenhuma fonte oficial que confirme essa informação.','A mensagem não diz quem enviou nem de onde veio a notícia.'],do:'Desconfie e não repasse ainda. Procure a informação no site ou telefone oficial do órgão responsável.',src:'Nenhuma checagem ou fonte oficial encontrada.'},
- k:{ic:'i-ok',t:'Encontramos fontes que confirmam',why:['A informação bate com o que o governo divulgou oficialmente.','A mensagem não pede dinheiro, senha nem clique em link.'],do:'Pode confiar. Se ainda tiver dúvida, confira no aplicativo Meu INSS ou pelo telefone 135.',src:'Fonte: gov.br (INSS).'}
+ c:{ic:'i-alert',t:'É FAKE',why:['Nenhuma fonte oficial confirma essa informação. Mensagem sem fonte é tratada como boato.'],do:'Não clique em links, não faça Pix, não passe seus dados e não repasse a mensagem.',src:[]},
+ k:{ic:'i-ok',t:'É VERDADE',why:['A informação bate com o que o órgão oficial divulgou.'],do:'Pode confiar. Na dúvida, confira no site ou telefone oficial.',src:[]},
+ d:{ic:'i-q',t:'Não consegui conferir agora',why:['A verificação com IA não está disponível neste momento.'],do:'Não repasse ainda. Tente de novo mais tarde ou confira no site ou telefone oficial do órgão.',src:[]}
 };
+const EXSRC={0:[{titulo:'Meu INSS (gov.br)',url:'https://www.gov.br/inss/pt-br'}],1:[],2:[],3:[{titulo:'INSS – gov.br',url:'https://www.gov.br/inss/pt-br'}]};
 function analyze(txt){
   const t=txt.toLowerCase();const why=[];
   if(/pix|transfer|deposit/.test(t))why.push('Pede dinheiro ou Pix com pressa.');
@@ -636,33 +647,51 @@ function analyze(txt){
   if(/prêmio|premio|ganhou|sorteado|receber/.test(t)&&why.length)why.push('Promete dinheiro ou prêmio fácil.');
   return why;
 }
-function showVerdict(s,txt,why,doTxt,src){
+function showVerdict(s,txt,why,doTxt,sources,answer,golpe){
   const r=RES[s];st.v={s,txt};
-  const el=$('#vStatus');el.className='status '+s;el.innerHTML='<svg><use href="#'+r.ic+'"/></svg>';el.appendChild(document.createTextNode(r.t));
+  const el=$('#vStatus');el.className='status '+s;el.innerHTML='<svg><use href="#'+r.ic+'"/></svg>';
+  el.appendChild(document.createTextNode(s==='c'&&golpe?'É FAKE: parece golpe':r.t));
   $('#vQuote').textContent=txt;
-  const w=$('#vWhy');w.textContent='';why.forEach((x,i)=>{if(i)w.appendChild(document.createElement('br'));w.appendChild(document.createTextNode(x))});
-  $('#vDo').textContent=doTxt;$('#vSrc').textContent=src;
+  const w=$('#vWhy');w.textContent='';
+  if(answer){const a=document.createElement('p');a.className='answer';a.textContent=answer;w.appendChild(a)}
+  why.forEach((x,i)=>{if(i)w.appendChild(document.createElement('br'));w.appendChild(document.createTextNode(x))});
+  $('#vDo').textContent=doTxt;
+  const box=$('#vSrc');box.textContent='';
+  const seen=new Set();(sources||[]).forEach(f=>{const u=String(f.url||'');if(!/^https:\/\//.test(u)||seen.has(u)||seen.size>=4)return;seen.add(u);const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=(f.titulo||f.title||u.replace(/^https:\/\//,'').split('/')[0]);box.appendChild(a)});
+  if(!seen.size){const p=document.createElement('p');p.className='small';p.style.margin='0';p.textContent=s==='d'?'Sem fontes: a verificação não rodou.':s==='c'?'Nenhuma fonte oficial confirma essa informação.':'Confira no site oficial do órgão responsável.';box.appendChild(p)}
   go('verdadeRes',false);
 }
 async function check(txt,forced){
-  txt=txt.trim();if(!txt){toast('Cole ou escolha uma mensagem primeiro.');return}
-  startLoading('Estou conferindo a mensagem…','Procurando sinais de golpe e de notícia falsa.');
-  if(!forced&&aiReady()){
+  txt=txt.trim();if(!txt){toast('Cole uma mensagem ou escreva sua pergunta primeiro.');return}
+  startLoading('Estou conferindo…','Procurando em fontes confiáveis.');
+  if(forced===undefined&&aiReady()){
     try{
       const r=await askAI(`${guia()}
-Analise a mensagem abaixo, recebida por uma pessoa idosa, e diga se há sinais de golpe ou de notícia falsa.
-Classifique em "status": "c" (cuidado: parece golpe ou notícia falsa), "d" (desconfie: não foi possível confirmar) ou "k" (confiável: informação oficial amplamente conhecida). Use "k" só quando tiver muita certeza e puder citar o órgão oficial; na dúvida, use "d". Você não tem acesso à internet agora: não invente checagens.
-Responda SOMENTE com JSON: {"status":"c|d|k","motivos":["frase curta","frase curta"],"fazer":"o que a pessoa deve fazer, em 1 ou 2 frases","fonte":"de onde vem a avaliação, de forma honesta"}
-Mensagem:
-"""${txt.slice(0,4000)}"""`,{modelTier:'default',cache:false});
-      const j=parseJSON(r.text);const s=['c','d','k'].includes(j.status)?j.status:'d';
-      showVerdict(s,txt,(Array.isArray(j.motivos)&&j.motivos.length?j.motivos:RES[s].why).slice(0,4),j.fazer||RES[s].do,(j.fonte?j.fonte+' ':'')+'(Análise da coruja com IA; não substitui uma agência de checagem.)');return;
-    }catch(e){aiFail(e)}
+Tarefa: conferir se o texto abaixo é VERDADE ou FAKE. O texto pode ser uma mensagem recebida (WhatsApp, SMS, e-mail) ou uma pergunta da pessoa, como "É verdade que...?".
+Regras do veredito (sem meio-termo):
+- Responda "verdade" somente se fontes oficiais ou veículos de imprensa confiáveis confirmam a informação.
+- Responda "fake" se as fontes desmentem, se nenhuma fonte confiável confirma (boato sem fonte conta como fake) ou se a mensagem tem sinais de golpe (pede Pix, senha, código, dados, clique em link, urgência).
+- Se a ferramenta de busca estiver disponível, pesquise antes de responder (de preferência gov.br, órgãos oficiais, agências de checagem como Lupa, Aos Fatos, Fato ou Fake, Comprova, e grandes veículos).
+- Nunca invente links. Em "fontes", coloque apenas endereços que você realmente consultou ou que são sites oficiais conhecidos.
+Responda no final SOMENTE com este JSON:
+{"veredito":"verdade|fake","golpe":true ou false,"resposta":"uma frase direta respondendo, ex.: É fake: o governo não anunciou aumento de 300% na aposentadoria.","motivos":["frase curta","frase curta"],"fazer":"o que a pessoa deve fazer, em 1 ou 2 frases","fontes":[{"titulo":"nome da fonte","url":"https://..."}]}
+Texto:
+"""${txt.slice(0,4000)}"""`,{modelTier:'default',cache:false,search:true});
+      const j=parseJSON(r.text);const s=j.veredito==='verdade'?'k':'c';
+      const src=[...(Array.isArray(j.fontes)?j.fontes:[]),...(r.sources||[])];
+      showVerdict(s,txt,(Array.isArray(j.motivos)&&j.motivos.length?j.motivos:RES[s].why).slice(0,4),j.fazer||RES[s].do,src,j.resposta||'',!!j.golpe);return;
+    }catch(e){aiFail(e);aiWarn(e)}
   }
   setTimeout(()=>{
-    let why=analyze(txt),s=forced||(why.length?'c':'d');
-    if(s==='c'&&!why.length)why=['A mensagem tem sinais típicos de golpe.'];
-    showVerdict(s,txt,s==='c'?why:RES[s].why,RES[s].do,RES[s].src);
+    const ex=EX.findIndex(x=>x.txt===txt);
+    if(forced!==undefined){
+      const why=forced==='c'?(analyze(txt).length?analyze(txt):RES.c.why):RES.k.why;
+      const ans=forced==='c'?(analyze(txt).length?'É fake: essa mensagem tem sinais de golpe.':'É fake: nenhuma fonte oficial confirma esse aviso.'):'É verdade: a prova de vida do INSS agora é feita automaticamente.';
+      showVerdict(forced,txt,why,RES[forced].do,EXSRC[ex]||[],ans,forced==='c'&&analyze(txt).length>0);return;
+    }
+    const why=analyze(txt);
+    if(why.length)showVerdict('c',txt,why,RES.c.do,[],'É fake: essa mensagem tem sinais de golpe.',true);
+    else showVerdict('d',txt,RES.d.why,RES.d.do,[],'',false);
   },1500);
 }
 
@@ -734,7 +763,7 @@ Escreva somente a próxima fala da coruja.`,{modelTier:'default',cache:false,onT
     pushMsg('c',ans,rate);if(rate)speak(ans.replace(/\n/g,'. '),rate);
     return true;
   }catch(e){
-    aiFail(e);if(live)live.parentElement.remove();else t.remove();
+    aiFail(e);aiWarn(e);if(live)live.parentElement.remove();else t.remove();
     if(e&&e.code==='rate_limited'){pushMsg('c','Estou recebendo muitas perguntas agora. Espere um minutinho e pergunte de novo, por favor.');return true}
     return false;
   }finally{st.busy=false}
@@ -1015,11 +1044,33 @@ $('#dListen').onclick=()=>speak([$('#dTitle').textContent,'O que é: '+$('#dWhat
 $('#dAskOwl').onclick=()=>{newConv('Vi o seu documento: '+$('#dWhat').textContent+' Qual parte você quer que eu explique melhor?');const c=convById(st.conv);if(c){c.title='Sobre: '+$('#dTitle').textContent;saveData()}go('chat')};
 $('#vEx').innerHTML=EX.map((x,i)=>'<button class="chip" data-ex="'+i+'">'+esc(x.lab)+'</button>').join('');
 $('#vText').addEventListener('input',()=>delete $('#vText').dataset.forced);
-$('#vCheck').onclick=()=>check($('#vText').value,$('#vText').dataset.forced);
-$('#vListen').onclick=()=>speak($('#vStatus').textContent+'. Por quê? '+$('#vWhy').innerText+'. O que fazer: '+$('#vDo').textContent);
+$('#vCheck').onclick=()=>check($('#vText').value,$('#vText').dataset.forced||undefined);
+$('#vListen').onclick=()=>speak($('#vStatus').textContent+'. '+$('#vWhy').innerText+'. O que fazer: '+$('#vDo').textContent);
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#chatIn').value.trim();if(!v)return;$('#chatIn').value='';ask(v)});
 $('#newConv').onclick=()=>{st.conv=null;go('chat')};
-$('#dMic').onclick=()=>{st.conv=null;go('chat');setTimeout(()=>{try{$('#chatIn').focus()}catch(e){}toast('Toque no microfone do teclado do celular para falar.')},300)};
+const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function listen(){
+  const b=$('#chatMic');
+  if(rec){try{rec.stop()}catch(e){}return}
+  if(!SRec){toast('Este navegador não grava a voz aqui. Toque no microfone do teclado do celular.');try{$('#chatIn').focus()}catch(e){}return}
+  try{rec=new SRec()}catch(e){toast('Não consegui ligar o microfone.');return}
+  rec.lang='pt-BR';rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=false;
+  let finalTxt='';const inp=$('#chatIn');
+  b.classList.add('rec');b.setAttribute('aria-label','Parar gravação');inp.placeholder='Pode falar, estou ouvindo…';
+  rec.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalTxt+=t;else tmp+=t}inp.value=(finalTxt+tmp).trim()};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('O microfone não foi permitido. Libere nas configurações do celular.');else if(e.error==='no-speech')toast('Não ouvi nada. Toque no microfone e fale de novo.')};
+  rec.onend=()=>{b.classList.remove('rec');b.setAttribute('aria-label','Gravar áudio');inp.placeholder='Escreva sua pergunta';rec=null;const v=(finalTxt||inp.value).trim();if(v){inp.value='';ask(v)}};
+  try{rec.start()}catch(e){b.classList.remove('rec');rec=null;toast('Não consegui ligar o microfone.')}
+}
+$('#chatMic').onclick=listen;
+$('#dMic').onclick=()=>{st.conv=null;go('chat');setTimeout(listen,350)};
+$('#aiTestGo').onclick=async()=>{
+  const out=$('#aiTest');
+  if(!aiReady()){out.textContent='A IA não está disponível neste endereço. Ela funciona dentro do Claude ou no site do GitHub (https).';return}
+  out.textContent='Testando…';
+  try{const r=await askAI('Responda apenas com a frase: Estou funcionando!',{modelTier:'quick',cache:false});out.textContent='Funcionando! A coruja respondeu: '+String(r.text||'').slice(0,80)}
+  catch(e){out.textContent='Não funcionou: '+aiErr(e)+'. Confira no Cloudflare se a chave ANTHROPIC_API_KEY está salva como Segredo e se há créditos na Anthropic.'}
+};
 $('#cep').addEventListener('input',e=>{let v=digits(e.target.value).slice(0,8);if(v.length>5)v=v.slice(0,5)+'-'+v.slice(5);e.target.value=v;$('#cityPick').style.display='none'});
 $('#cepGo').onclick=findHelp;$('#geoGo').onclick=useLocation;
 $('#aSave').onclick=()=>{st.d.nome=$('#aNome').value.trim();st.d.tel=$('#aTel').value.trim();saveData();applySettings();toast('Ajustes salvos.')};
